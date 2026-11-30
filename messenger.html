@@ -129,6 +129,7 @@
   .chat-substatus { font-size: 12px; height: 14px; display: none; }
   .chat-substatus.online { color: #22c55e; display: block; }
   .chat-substatus.typing { color: #ff7a00; display: block; }
+  .chat-substatus.offline { color: #8a8f98; display: block; }
 
   .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
   .message { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.4; word-wrap: break-word; position: relative; }
@@ -137,7 +138,6 @@
  
   .message .time { font-size: 10px; opacity: .6; display: inline-block; margin-left: 8px; float: right; margin-top: 4px; }
  
-  /* Иконка редактирования */
   .edit-icon { cursor: pointer; margin-left: 6px; font-size: 12px; opacity: 0.6; transition: opacity 0.2s; display: inline-block; float: right; margin-top: 3px;}
   .edit-icon:hover { opacity: 1; }
 
@@ -149,7 +149,6 @@
   .message.mine .file-link { color: #000; }
   .message.other .file-link { color: #fff; }
 
-  /* Панель ответа над полем ввода */
   .reply-preview {
     display: none;
     justify-content: space-between;
@@ -164,7 +163,6 @@
   .reply-preview-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 500px; }
   .cancel-reply-btn { background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer; }
  
-  /* Цитата внутри пузыря сообщения */
   .quoted-msg { background: rgba(0,0,0,0.1); padding: 6px 10px; border-radius: 6px; margin-bottom: 6px; border-left: 3px solid #ff7a00; font-size: 13px; }
   .message.mine .quoted-msg { border-left-color: #fff; background: rgba(255,255,255,0.2); }
   .quoted-author { font-weight: bold; display: block; margin-bottom: 2px; }
@@ -215,7 +213,6 @@
     </div>
     <div class="messages" id="messages"></div>
    
-    <!-- Панель ответа -->
     <div class="reply-preview" id="replyPreview">
       <div class="reply-preview-content">
         <span class="reply-preview-author" id="replyAuthor">Имя</span>
@@ -286,15 +283,40 @@
   let currentUserName = '';
   let currentRoomId = null;
   let currentReceiverId = null;
-  let currentReplyMessage = null; // Храним сообщение, на которое отвечаем
+  let currentReplyMessage = null;
+  let currentReceiverLastSeen = null; // Храним время последнего визита собеседника
  
   let messageChannel = null;
   let globalChannel = null;
   let presenceChannel = null;
   let isLoadingChats = false;
   let typingTimeout = null;
+  let heartbeatInterval = null; // Таймер активности
  
   let onlineUsers = new Set();
+
+  // Функция форматирования времени
+  function formatLastSeen(dateString) {
+    if (!dateString) return 'недавно';
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+   
+    if (diffMins < 1) return 'только что';
+    if (diffMins < 60) return `${diffMins} мин. назад`;
+   
+    const isToday = now.toDateString() === date.toDateString();
+    const timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+   
+    if (isToday) return `сегодня в ${timeStr}`;
+   
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (yesterday.toDateString() === date.toDateString()) return `вчера в ${timeStr}`;
+   
+    return date.toLocaleDateString('ru-RU') + ` в ${timeStr}`;
+  }
 
   // --- АВТОРИЗАЦИЯ ---
   document.getElementById('loginBtn').onclick = async () => {
@@ -317,6 +339,7 @@
     if (messageChannel) supabase.removeChannel(messageChannel);
     if (globalChannel) supabase.removeChannel(globalChannel);
     if (presenceChannel) supabase.removeChannel(presenceChannel);
+    if (heartbeatInterval) clearInterval(heartbeatInterval);
     await supabase.auth.signOut();
   };
 
@@ -351,6 +374,22 @@
       setupGlobalListener();
       setupPresence();
       if (messaging) setupNotifications();
+
+      // Сердцебиение (обновляем время активности)
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
+      heartbeatInterval = setInterval(async () => {
+          if (currentUser) {
+              await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+          }
+      }, 60000);
+
+      // Обновляем, если свернули вкладку
+      document.addEventListener('visibilitychange', async () => {
+          if (document.visibilityState === 'hidden' && currentUser) {
+              await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+          }
+      });
+
     } else {
       currentUser = null;
       currentUserName = '';
@@ -360,10 +399,11 @@
       chatScreen.style.display = 'none';
       contactsScreen.style.display = 'block';
       contactsList.innerHTML = '';
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
     }
   });
 
-  // --- ПРИСУТСТВИЕ (ONLINE) ---
+ // --- ПРИСУТСТВИЕ (ONLINE) ---
   function setupPresence() {
     if (presenceChannel) supabase.removeChannel(presenceChannel);
     presenceChannel = supabase.channel('online-users', { config: { presence: { key: currentUser.id } } });
@@ -398,7 +438,13 @@
         chatSubstatus.className = 'chat-substatus online';
       } else {
         if (chatSubstatus.classList.contains('typing')) return;
-        chatSubstatus.className = 'chat-substatus';
+        // Если оффлайн — показываем время последнего визита
+        if (currentReceiverLastSeen) {
+          chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
+        } else {
+          chatSubstatus.textContent = 'не в сети';
+        }
+        chatSubstatus.className = 'chat-substatus offline';
       }
     }
   }
@@ -426,7 +472,7 @@
     const user = data[0];
     if (user.id === currentUser.id) { alert('Это ваш email!'); return; }
     document.getElementById('searchEmail').value = '';
-    openChat(user.id, user.name || user.email);
+    openChat(user.id, user.name || user.email, user.last_seen);
   };
 
   async function loadRecentChats() {
@@ -461,10 +507,12 @@
          
           let displayName = 'Собеседник';
           let initial = '?';
+          let lastSeen = null;
           const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: otherUserId });
           if (profileData && profileData.length > 0) {
             displayName = profileData[0].name || profileData[0].email;
             initial = displayName.charAt(0).toUpperCase();
+            lastSeen = profileData[0].last_seen;
           }
 
           const unreadCount = unreadCounts[room] || 0;
@@ -484,7 +532,7 @@
             </div>
             ${unreadCount > 0 ? `<div class="unread-badge">${unreadCount}</div>` : ''}
           `;
-          div.onclick = () => openChat(otherUserId, displayName);
+          div.onclick = () => openChat(otherUserId, displayName, lastSeen);
           fragment.appendChild(div);
         }
       }
@@ -497,9 +545,10 @@
     }
   }
 
-  function openChat(receiverId, receiverName) {
+  function openChat(receiverId, receiverName, lastSeen = null) {
     chatTitle.textContent = receiverName;
     currentReceiverId = receiverId;
+    currentReceiverLastSeen = lastSeen;
    
     chatSubstatus.className = 'chat-substatus';
     updateOnlineUI();
@@ -523,7 +572,6 @@
     loadRecentChats();
   };
 
-  // Отмена ответа
   document.getElementById('cancelReplyBtn').onclick = () => {
     currentReplyMessage = null;
     document.getElementById('replyPreview').style.display = 'none';
@@ -598,7 +646,13 @@
           chatSubstatus.textContent = 'в сети';
           chatSubstatus.className = 'chat-substatus online';
       } else {
-          chatSubstatus.className = 'chat-substatus';
+          // Если оффлайн — показываем время последнего визита
+          if (currentReceiverLastSeen) {
+            chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
+          } else {
+            chatSubstatus.textContent = 'не в сети';
+          }
+          chatSubstatus.className = 'chat-substatus offline';
       }
   }
 
@@ -628,7 +682,6 @@
       is_edited: false
     };
 
-    // Если отвечаем на сообщение
     if (currentReplyMessage) {
       insertData.reply_to_id = currentReplyMessage.id;
       insertData.reply_to_author = currentReplyMessage.author;
@@ -691,7 +744,6 @@
    
     let contentHtml = '';
    
-    // Цитата (ответ)
     let replyHtml = '';
     if (msg.reply_to_id && msg.reply_to_text) {
       replyHtml = `
@@ -758,7 +810,7 @@
     // --- УДАЛЕНИЕ И РЕДАКТИРОВАНИЕ ---
     if (msg.uid === currentUser.id) {
       div.onclick = async (e) => {
-        if (e.target.classList.contains('edit-icon')) return; // Игнорируем клик по карандашу
+        if (e.target.classList.contains('edit-icon')) return;
 
         if (confirm('Удалить это сообщение?')) {
           const { error } = await supabase.rpc('delete_own_message', { msg_id: msg.id });
@@ -818,8 +870,12 @@
         clearInterval(checkAuth);
         supabase.rpc('get_contact_profile', { other_user_id: senderIdFromUrl }).then(({data}) => {
            let name = 'Собеседник';
-           if (data && data.length > 0) name = data[0].name || data[0].email;
-           openChat(senderIdFromUrl, name);
+           let lastSeen = null;
+           if (data && data.length > 0) {
+             name = data[0].name || data[0].email;
+             lastSeen = data[0].last_seen;
+           }
+           openChat(senderIdFromUrl, name, lastSeen);
         });
         window.history.replaceState({}, document.title, window.location.pathname);
       }
