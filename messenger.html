@@ -589,6 +589,8 @@
   } catch (err) {
     console.log("Ошибка загрузки времени:", err);
   }
+    // ДОБАВИТЬ СЮДА: Обновляем время при открытии чата
+  await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 }
 
   document.getElementById('backBtn').onclick = () => {
