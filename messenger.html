@@ -718,6 +718,9 @@
 
     await supabase.from('messages').insert(insertData);
 
+// ДОБАВИТЬ СЮДА: Обновляем время активности при отправке сообщения
+await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+
     currentReplyMessage = null;
     document.getElementById('replyPreview').style.display = 'none';
   }
