@@ -915,19 +915,21 @@
       }
     }, 500);
   }
-  
-</script>
 
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
-  }
  // Автоматическое обновление статуса (время последнего визита) каждые 30 секунд
 setInterval(() => {
   if (chatScreen.style.display !== 'none' && currentReceiverId && !onlineUsers.has(currentReceiverId)) {
       updateOnlineUI();
   }
 }, 30000);
+ 
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
+  }
+ 
 </script>
 
 </body>
