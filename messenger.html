@@ -297,26 +297,34 @@
 
   // Функция форматирования времени
   function formatLastSeen(dateString) {
-    if (!dateString) return 'недавно';
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffMins = Math.floor(diffMs / 60000);
-   
-    if (diffMins < 1) return 'только что';
-    if (diffMins < 60) return `${diffMins} мин. назад`;
-   
-    const isToday = now.toDateString() === date.toDateString();
-    const timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-   
-    if (isToday) return `сегодня в ${timeStr}`;
-   
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
-    if (yesterday.toDateString() === date.toDateString()) return `вчера в ${timeStr}`;
-   
-    return date.toLocaleDateString('ru-RU') + ` в ${timeStr}`;
+  if (!dateString) return 'недавно';
+ 
+  // Если время пришло без часового пояса (например, "2026-11-30 12:00:00"),
+  // принудительно добавляем 'Z', чтобы браузер понял, что это UTC.
+  let safeDateStr = dateString;
+  if (typeof safeDateStr === 'string' && !safeDateStr.endsWith('Z') && !safeDateStr.includes('+')) {
+      safeDateStr = safeDateStr.replace(' ', 'T') + 'Z';
   }
+
+  const date = new Date(safeDateStr);
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMins = Math.floor(diffMs / 60000);
+ 
+  if (diffMins < 1) return 'только что';
+  if (diffMins < 60) return `${diffMins} мин. назад`;
+ 
+  const isToday = now.toDateString() === date.toDateString();
+  // Показываем локальное время пользователя
+  const timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+ 
+  if (isToday) return `сегодня в ${timeStr}`;
+ 
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (yesterday.toDateString() === date.toDateString()) return `вчера в ${timeStr}`;
+ 
+  return date.toLocaleDateString('ru-RU') + ` в ${timeStr}`;
 
   // --- АВТОРИЗАЦИЯ ---
   document.getElementById('loginBtn').onclick = async () => {
