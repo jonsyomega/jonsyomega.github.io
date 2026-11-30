@@ -415,20 +415,16 @@
       for (const id in state) { onlineUsers.add(id); }
       updateOnlineUI();
     })
-    .on('presence', { event: 'join' }, ({ newPresences }) => {
-      newPresences.forEach(p => onlineUsers.add(p.key));
-      updateOnlineUI();
-    })
-    .on('presence', { event: 'leave' }, ({ leftPresences }) => {
-      // Когда человек выходит, сразу убираем его из онлайна
-      leftPresences.forEach(p => onlineUsers.delete(p.key));
-      updateOnlineUI();
-    })
     .subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
         await presenceChannel.track({ online_at: new Date().toISOString() });
       }
     });
+
+  // ПРИНУДИТЕЛЬНЫЙ ВЫХОД ПРИ ЗАКРЫТИИ ВКЛАДКИ
+  window.addEventListener('beforeunload', () => {
+      if (presenceChannel) presenceChannel.untrack();
+  });
 }
 
   function updateOnlineUI() {
