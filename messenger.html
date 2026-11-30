@@ -405,49 +405,63 @@
 
  // --- ПРИСУТСТВИЕ (ONLINE) ---
   function setupPresence() {
-    if (presenceChannel) supabase.removeChannel(presenceChannel);
-    presenceChannel = supabase.channel('online-users', { config: { presence: { key: currentUser.id } } });
+  if (presenceChannel) supabase.removeChannel(presenceChannel);
+  presenceChannel = supabase.channel('online-users', { config: { presence: { key: currentUser.id } } });
 
-    presenceChannel
-      .on('presence', { event: 'sync' }, () => {
-        const state = presenceChannel.presenceState();
-        onlineUsers.clear();
-        for (const id in state) { onlineUsers.add(id); }
-        updateOnlineUI();
-      })
-      .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await presenceChannel.track({ online_at: new Date().toISOString() });
-        }
-      });
-  }
+  presenceChannel
+    .on('presence', { event: 'sync' }, () => {
+      const state = presenceChannel.presenceState();
+      onlineUsers.clear();
+      for (const id in state) { onlineUsers.add(id); }
+      updateOnlineUI();
+    })
+    .on('presence', { event: 'join' }, ({ newPresences }) => {
+      newPresences.forEach(p => onlineUsers.add(p.key));
+      updateOnlineUI();
+    })
+    .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+      // Когда человек выходит, сразу убираем его из онлайна
+      leftPresences.forEach(p => onlineUsers.delete(p.key));
+      updateOnlineUI();
+    })
+    .subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        await presenceChannel.track({ online_at: new Date().toISOString() });
+      }
+    });
+}
 
   function updateOnlineUI() {
-    if (contactsScreen.style.display !== 'none') {
-      const items = contactsList.querySelectorAll('.contact-item');
-      items.forEach(item => {
-        const userId = item.dataset.id;
-        const dot = item.querySelector('.online-dot');
-        if (dot) dot.style.display = onlineUsers.has(userId) ? 'block' : 'none';
-      });
-    }
-    if (chatScreen.style.display !== 'none' && currentReceiverId) {
-      if (onlineUsers.has(currentReceiverId)) {
-        if (chatSubstatus.classList.contains('typing')) return;
-        chatSubstatus.textContent = 'в сети';
-        chatSubstatus.className = 'chat-substatus online';
+  // Обновляем зеленые точки в списке контактов
+  if (contactsScreen.style.display !== 'none') {
+    const items = contactsList.querySelectorAll('.contact-item');
+    items.forEach(item => {
+      const userId = item.dataset.id;
+      const dot = item.querySelector('.online-dot');
+      if (dot) dot.style.display = onlineUsers.has(userId) ? 'block' : 'none';
+    });
+  }
+
+  // Обновляем шапку чата
+  if (chatScreen.style.display !== 'none' && currentReceiverId) {
+    if (onlineUsers.has(currentReceiverId)) {
+      // Если печатает — не перебиваем
+      if (chatSubstatus.classList.contains('typing')) return;
+      chatSubstatus.textContent = 'в сети';
+      chatSubstatus.className = 'chat-substatus online';
+    } else {
+      // Если не в сети — показываем время или надпись "не в сети"
+      if (chatSubstatus.classList.contains('typing')) return;
+     
+      if (currentReceiverLastSeen) {
+        chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
       } else {
-        if (chatSubstatus.classList.contains('typing')) return;
-        // Если оффлайн — показываем время последнего визита
-        if (currentReceiverLastSeen) {
-          chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
-        } else {
-          chatSubstatus.textContent = 'не в сети';
-        }
-        chatSubstatus.className = 'chat-substatus offline';
+        chatSubstatus.textContent = 'не в сети';
       }
+      chatSubstatus.className = 'chat-substatus offline';
     }
   }
+}
 
   function setupGlobalListener() {
     if (globalChannel) supabase.removeChannel(globalChannel);
