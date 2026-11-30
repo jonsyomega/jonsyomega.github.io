@@ -554,34 +554,39 @@
   }
 
  async function openChat(receiverId, receiverName, lastSeen = null) {
+  // 1. Мгновенно открываем чат
+  const ids = [currentUser.id, receiverId].sort();
+  currentRoomId = `${ids[0]}_${ids[1]}`;
+ 
   chatTitle.textContent = receiverName;
   currentReceiverId = receiverId;
   currentReceiverLastSeen = lastSeen;
  
-  // Сразу показываем "Загрузка...", чтобы не висело "не в сети"
-  chatSubstatus.className = 'chat-substatus';
-  chatSubstatus.textContent = 'загрузка...';
-  chatSubstatus.style.display = 'block';
-
-  // Ждем ответ от базы (получаем точное время)
-  const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
-  if (data && data.length > 0) {
-      currentReceiverLastSeen = data[0].last_seen;
-  }
+  // Убираем статус "печатает", чтобы он не блокировал обновление
+  chatSubstatus.classList.remove('typing');
  
-  // Обновляем шапку
-  updateOnlineUI();
-
-  const ids = [currentUser.id, receiverId].sort();
-  currentRoomId = `${ids[0]}_${ids[1]}`;
-
   contactsScreen.style.display = 'none';
   chatScreen.style.display = 'flex';
   messagesEl.innerHTML = '';
+ 
+  // Сразу обновляем шапку (показывает "в сети" или время)
+  updateOnlineUI();
+ 
+  // Загружаем сообщения
   loadMessages();
   markMessagesAsRead();
-}
 
+  // 2. А ТЕПЕРЬ В ФОНЕ запрашиваем свежее время (не блокируя открытие чата)
+  try {
+    const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
+    if (data && data.length > 0) {
+        currentReceiverLastSeen = data[0].last_seen;
+        updateOnlineUI(); // Обновляем шапку еще раз, когда пришло точное время
+    }
+  } catch (err) {
+    console.log("Ошибка загрузки времени:", err);
+  }
+}
 
   document.getElementById('backBtn').onclick = () => {
     if (messageChannel) supabase.removeChannel(messageChannel);
