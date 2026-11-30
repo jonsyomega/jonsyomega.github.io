@@ -545,23 +545,31 @@
     }
   }
 
-  function openChat(receiverId, receiverName, lastSeen = null) {
-    chatTitle.textContent = receiverName;
-    currentReceiverId = receiverId;
-    currentReceiverLastSeen = lastSeen;
-   
-    chatSubstatus.className = 'chat-substatus';
-    updateOnlineUI();
+ async function openChat(receiverId, receiverName, lastSeen = null) {
+  chatTitle.textContent = receiverName;
+  currentReceiverId = receiverId;
+ 
+  // Сначала показываем то, что передали (чтобы не было задержки)
+  currentReceiverLastSeen = lastSeen;
+  chatSubstatus.className = 'chat-substatus';
+  updateOnlineUI();
 
-    const ids = [currentUser.id, receiverId].sort();
-    currentRoomId = `${ids[0]}_${ids[1]}`;
-
-    contactsScreen.style.display = 'none';
-    chatScreen.style.display = 'flex';
-    messagesEl.innerHTML = '';
-    loadMessages();
-    markMessagesAsRead();
+  // ПРИНУДИТЕЛЬНО ЗАПРАШИВАЕМ СВЕЖЕЕ ВРЕМЯ ИЗ БАЗЫ
+  const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
+  if (data && data.length > 0) {
+      currentReceiverLastSeen = data[0].last_seen;
+      updateOnlineUI(); // Обновляем шапку, если время подгрузилось
   }
+
+  const ids = [currentUser.id, receiverId].sort();
+  currentRoomId = `${ids[0]}_${ids[1]}`;
+
+  contactsScreen.style.display = 'none';
+  chatScreen.style.display = 'flex';
+  messagesEl.innerHTML = '';
+  loadMessages();
+  markMessagesAsRead();
+}
 
   document.getElementById('backBtn').onclick = () => {
     if (messageChannel) supabase.removeChannel(messageChannel);
