@@ -558,18 +558,21 @@
  async function openChat(receiverId, receiverName, lastSeen = null) {
   chatTitle.textContent = receiverName;
   currentReceiverId = receiverId;
- 
-  // Сначала показываем то, что передали (чтобы не было задержки)
   currentReceiverLastSeen = lastSeen;
+ 
+  // Сразу показываем "Загрузка...", чтобы не висело "не в сети"
   chatSubstatus.className = 'chat-substatus';
-  updateOnlineUI();
+  chatSubstatus.textContent = 'загрузка...';
+  chatSubstatus.style.display = 'block';
 
-  // ПРИНУДИТЕЛЬНО ЗАПРАШИВАЕМ СВЕЖЕЕ ВРЕМЯ ИЗ БАЗЫ
+  // Ждем ответ от базы (получаем точное время)
   const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
   if (data && data.length > 0) {
       currentReceiverLastSeen = data[0].last_seen;
-      updateOnlineUI(); // Обновляем шапку, если время подгрузилось
   }
+ 
+  // Обновляем шапку
+  updateOnlineUI();
 
   const ids = [currentUser.id, receiverId].sort();
   currentRoomId = `${ids[0]}_${ids[1]}`;
@@ -580,6 +583,7 @@
   loadMessages();
   markMessagesAsRead();
 }
+
 
   document.getElementById('backBtn').onclick = () => {
     if (messageChannel) supabase.removeChannel(messageChannel);
