@@ -915,6 +915,14 @@
       }
     }, 500);
   }
+  
+ Автоматическое обновление статуса (время последнего визита) каждые 30 секунд
+setInterval(() => {
+  if (chatScreen.style.display !== 'none' && currentReceiverId && !onlineUsers.has(currentReceiverId)) {
+      updateOnlineUI();
+  }
+}, 30000);
+ 
 </script>
 
 <script>
