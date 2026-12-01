@@ -167,6 +167,19 @@
   .message.mine .quoted-msg { border-left-color: #fff; background: rgba(255,255,255,0.2); }
   .quoted-author { font-weight: bold; display: block; margin-bottom: 2px; }
 
+  /* Стили для реакций */
+  .reactions-container { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; clear: both; }
+  .reaction-badge { background: rgba(0,0,0,0.1); padding: 2px 6px; border-radius: 12px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: transform 0.1s; }
+  .reaction-badge:hover { transform: scale(1.05); }
+  .message.mine .reaction-badge { background: rgba(255,255,255,0.25); }
+ 
+  .add-reaction-btn { cursor: pointer; margin-left: 6px; font-size: 13px; opacity: 0.5; float: right; margin-top: 2px; transition: opacity 0.2s; }
+  .add-reaction-btn:hover { opacity: 1; }
+ 
+  .emoji-picker { display: none; position: absolute; bottom: 100%; left: 0; background: #1f252f; border: 1px solid #444; border-radius: 20px; padding: 6px 12px; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.5); margin-bottom: 5px; }
+  .emoji-picker span { cursor: pointer; font-size: 20px; margin: 0 4px; transition: transform 0.1s; display: inline-block; }
+  .emoji-picker span:hover { transform: scale(1.3); }
+
   .chat-input { display: flex; gap: 10px; padding: 16px 20px; background: #161a22; border-top: 1px solid #262b36; align-items: center; }
   .chat-input input[type="text"] { flex: 1; padding: 12px 14px; background: #0f1115; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 15px; }
   .chat-input input[type="text"]:focus { outline: none; border-color: #ff7a00; }
@@ -284,42 +297,40 @@
   let currentRoomId = null;
   let currentReceiverId = null;
   let currentReplyMessage = null;
-  let currentReceiverLastSeen = null; // Храним время последнего визита собеседника
+  let currentReceiverLastSeen = null;
  
   let messageChannel = null;
   let globalChannel = null;
   let presenceChannel = null;
   let isLoadingChats = false;
   let typingTimeout = null;
-  let heartbeatInterval = null; // Таймер активности
+  let heartbeatInterval = null;
  
   let onlineUsers = new Set();
 
-  // Функция форматирования времени
- function formatLastSeen(dateString) {
-  if (!dateString) return 'недавно';
-  
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return 'недавно';
+  function formatLastSeen(dateString) {
+    if (!dateString) return 'недавно';
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'недавно';
 
-  const now = new Date();
-  const diffMs = now - date;
-  const diffMins = Math.floor(diffMs / 60000);
-  
-  if (diffMins < 1) return 'только что';
-  if (diffMins < 60) return `${diffMins} мин. назад`;
-  
-  const isToday = now.toDateString() === date.toDateString();
-  const timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  
-  if (isToday) return `сегодня в ${timeStr}`;
-  
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (yesterday.toDateString() === date.toDateString()) return `вчера в ${timeStr}`;
-  
-  return date.toLocaleDateString('ru-RU') + ` в ${timeStr}`;
- }
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+   
+    if (diffMins < 1) return 'только что';
+    if (diffMins < 60) return `${diffMins} мин. назад`;
+   
+    const isToday = now.toDateString() === date.toDateString();
+    const timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+   
+    if (isToday) return `сегодня в ${timeStr}`;
+   
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (yesterday.toDateString() === date.toDateString()) return `вчера в ${timeStr}`;
+   
+    return date.toLocaleDateString('ru-RU') + ` в ${timeStr}`;
+  }
 
   // --- АВТОРИЗАЦИЯ ---
   document.getElementById('loginBtn').onclick = async () => {
@@ -376,9 +387,12 @@
       loadRecentChats();
       setupGlobalListener();
       setupPresence();
+     
+      // Мгновенно обновляем время при входе
+      await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+
       if (messaging) setupNotifications();
 
-      // Сердцебиение (обновляем время активности)
       if (heartbeatInterval) clearInterval(heartbeatInterval);
       heartbeatInterval = setInterval(async () => {
           if (currentUser) {
@@ -386,7 +400,6 @@
           }
       }, 60000);
 
-      // Обновляем, если свернули вкладку
       document.addEventListener('visibilitychange', async () => {
           if (document.visibilityState === 'hidden' && currentUser) {
               await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
@@ -408,57 +421,53 @@
 
  // --- ПРИСУТСТВИЕ (ONLINE) ---
   function setupPresence() {
-  if (presenceChannel) supabase.removeChannel(presenceChannel);
-  presenceChannel = supabase.channel('online-users', { config: { presence: { key: currentUser.id } } });
+    if (presenceChannel) supabase.removeChannel(presenceChannel);
+    presenceChannel = supabase.channel('online-users', { config: { presence: { key: currentUser.id } } });
 
-  presenceChannel
-    .on('presence', { event: 'sync' }, () => {
-      const state = presenceChannel.presenceState();
-      onlineUsers.clear();
-      for (const id in state) { onlineUsers.add(id); }
-      updateOnlineUI();
-    })
-    .subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        await presenceChannel.track({ online_at: new Date().toISOString() });
-      }
+    presenceChannel
+      .on('presence', { event: 'sync' }, () => {
+        const state = presenceChannel.presenceState();
+        onlineUsers.clear();
+        for (const id in state) { onlineUsers.add(id); }
+        updateOnlineUI();
+      })
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await presenceChannel.track({ online_at: new Date().toISOString() });
+        }
+      });
+
+    window.addEventListener('beforeunload', () => {
+        if (presenceChannel) presenceChannel.untrack();
     });
-
-  // ПРИНУДИТЕЛЬНЫЙ ВЫХОД ПРИ ЗАКРЫТИИ ВКЛАДКИ
-  window.addEventListener('beforeunload', () => {
-      if (presenceChannel) presenceChannel.untrack();
-  });
-}
+  }
 
   function updateOnlineUI() {
-  // Обновляем зеленые точки в списке контактов
- if (contactsScreen.style.display !== 'none') {
-    const items = contactsList.querySelectorAll('.contact-item');
-    items.forEach(item => {
-      const userId = item.dataset.id;
-      const dot = item.querySelector('.online-dot');
-      if (dot) dot.style.display = onlineUsers.has(userId) ? 'block' : 'none';
-    });
-  }
+    if (contactsScreen.style.display !== 'none') {
+      const items = contactsList.querySelectorAll('.contact-item');
+      items.forEach(item => {
+        const userId = item.dataset.id;
+        const dot = item.querySelector('.online-dot');
+        if (dot) dot.style.display = onlineUsers.has(userId) ? 'block' : 'none';
+      });
+    }
 
-  if (chatScreen.style.display !== 'none' && currentReceiverId) {
-    // Если человек печатает — показываем "печатает" и не трогаем
-    if (chatSubstatus.classList.contains('typing')) return;
+    if (chatScreen.style.display !== 'none' && currentReceiverId) {
+      if (chatSubstatus.classList.contains('typing')) return;
 
-    if (onlineUsers.has(currentReceiverId)) {
-      chatSubstatus.textContent = 'в сети';
-      chatSubstatus.className = 'chat-substatus online';
-    } else {
-      // Если оффлайн — показываем время
-      if (currentReceiverLastSeen) {
-        chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
+      if (onlineUsers.has(currentReceiverId)) {
+        chatSubstatus.textContent = 'в сети';
+        chatSubstatus.className = 'chat-substatus online';
       } else {
-        chatSubstatus.textContent = 'не в сети';
+        if (currentReceiverLastSeen) {
+          chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
+        } else {
+          chatSubstatus.textContent = 'не в сети';
+        }
+        chatSubstatus.className = 'chat-substatus offline';
       }
-      chatSubstatus.className = 'chat-substatus offline';
     }
   }
-}
 
   function setupGlobalListener() {
     if (globalChannel) supabase.removeChannel(globalChannel);
@@ -556,42 +565,36 @@
     }
   }
 
- async function openChat(receiverId, receiverName, lastSeen = null) {
-  // 1. Мгновенно открываем чат
-  const ids = [currentUser.id, receiverId].sort();
-  currentRoomId = `${ids[0]}_${ids[1]}`;
- 
-  chatTitle.textContent = receiverName;
-  currentReceiverId = receiverId;
-  currentReceiverLastSeen = lastSeen;
- 
-  // Убираем статус "печатает", чтобы он не блокировал обновление
-  chatSubstatus.classList.remove('typing');
- 
-  contactsScreen.style.display = 'none';
-  chatScreen.style.display = 'flex';
-  messagesEl.innerHTML = '';
- 
-  // Сразу обновляем шапку (показывает "в сети" или время)
-  updateOnlineUI();
- 
-  // Загружаем сообщения
-  loadMessages();
-  markMessagesAsRead();
+  async function openChat(receiverId, receiverName, lastSeen = null) {
+    const ids = [currentUser.id, receiverId].sort();
+    currentRoomId = `${ids[0]}_${ids[1]}`;
+   
+    chatTitle.textContent = receiverName;
+    currentReceiverId = receiverId;
+    currentReceiverLastSeen = lastSeen;
+   
+    chatSubstatus.classList.remove('typing');
+   
+    contactsScreen.style.display = 'none';
+    chatScreen.style.display = 'flex';
+    messagesEl.innerHTML = '';
+   
+    updateOnlineUI();
+    loadMessages();
+    markMessagesAsRead();
 
-  // 2. А ТЕПЕРЬ В ФОНЕ запрашиваем свежее время (не блокируя открытие чата)
-  try {
-    const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
-    if (data && data.length > 0) {
-        currentReceiverLastSeen = data[0].last_seen;
-        updateOnlineUI(); // Обновляем шапку еще раз, когда пришло точное время
+    try {
+      const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
+      if (data && data.length > 0) {
+          currentReceiverLastSeen = data[0].last_seen;
+          updateOnlineUI();
+      }
+    } catch (err) {
+      console.log("Ошибка загрузки времени:", err);
     }
-  } catch (err) {
-    console.log("Ошибка загрузки времени:", err);
+
+    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
   }
-    // ДОБАВИТЬ СЮДА: Обновляем время при открытии чата
-  await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
-}
 
   document.getElementById('backBtn').onclick = () => {
     if (messageChannel) supabase.removeChannel(messageChannel);
@@ -644,7 +647,12 @@
                    checks.innerHTML = '✓✓';
                    checks.classList.add('read');
                }
+              
                if (payload.new.is_edited && payload.new.text !== payload.old.text) {
+                   loadMessages();
+               }
+              
+               if (JSON.stringify(payload.new.reactions) !== JSON.stringify(payload.old.reactions)) {
                    loadMessages();
                }
            }
@@ -676,7 +684,6 @@
           chatSubstatus.textContent = 'в сети';
           chatSubstatus.className = 'chat-substatus online';
       } else {
-          // Если оффлайн — показываем время последнего визита
           if (currentReceiverLastSeen) {
             chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
           } else {
@@ -720,8 +727,8 @@
 
     await supabase.from('messages').insert(insertData);
 
-// ДОБАВИТЬ СЮДА: Обновляем время активности при отправке сообщения
-await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+    // Обновляем время активности
+    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 
     currentReplyMessage = null;
     document.getElementById('replyPreview').style.display = 'none';
@@ -759,6 +766,20 @@ await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).
     }
   };
 
+  // Функция для обработки клика по эмодзи
+  window.handleReaction = async function(msgId, emoji, event) {
+    if(event) event.stopPropagation();
+    document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
+   
+    const { error } = await supabase.rpc('toggle_reaction', { msg_id: msgId, reaction_emoji: emoji });
+    if (error) alert("Ошибка реакции: " + error.message);
+  }
+
+  // Закрываем панель эмодзи при клике в любое другое место
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
+  });
+
   function renderMessage(msg) {
     const div = document.createElement('div');
     div.className = 'message ' + (msg.uid === currentUser.id ? 'mine' : 'other');
@@ -790,15 +811,41 @@ await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).
     let editedMark = msg.is_edited ? ' <span style="font-size:10px; opacity:0.6;">(изм.)</span>' : '';
     let editBtn = (msg.uid === currentUser.id && msg.message_type === 'text') ? `<span class="edit-icon" title="Редактировать">✏️</span>` : '';
    
+    // БЛОК РЕАКЦИЙ
+    let reactBtn = `<span class="add-reaction-btn" title="Добавить реакцию">😊+</span>`;
+    let pickerHtml = `<div class="emoji-picker"><span onclick="window.handleReaction(${msg.id}, '❤️', event)">❤️</span><span onclick="window.handleReaction(${msg.id}, '👍', event)">👍</span><span onclick="window.handleReaction(${msg.id}, '😂', event)">😂</span><span onclick="window.handleReaction(${msg.id}, '😮', event)">😮</span></div>`;
+   
+    let reactionsHtml = '';
+    if (msg.reactions && Object.keys(msg.reactions).length > 0) {
+        const counts = {};
+        Object.values(msg.reactions).forEach(emoji => counts[emoji] = (counts[emoji] || 0) + 1);
+        reactionsHtml = `<div class="reactions-container">`;
+        for (const [emoji, count] of Object.entries(counts)) {
+            reactionsHtml += `<div class="reaction-badge" onclick="window.handleReaction(${msg.id}, '${emoji}', event)">${emoji} ${count}</div>`;
+        }
+        reactionsHtml += `</div>`;
+    }
+   
     if (msg.message_type === 'image') {
-      contentHtml = `${replyHtml}<img src="${msg.text}" alt="Картинка" onload="scrollToBottom()"><span class="time">${timeStr}${checksHtml}</span>`;
+      contentHtml = `${replyHtml}<img src="${msg.text}" alt="Картинка" onload="scrollToBottom()"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else if (msg.message_type === 'file') {
       let fileName = msg.file_name || 'Файл';
-      contentHtml = `${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}</span>`;
+      contentHtml = `${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else {
-      contentHtml = `${replyHtml}${msg.text}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}</span>`;
+      contentHtml = `${replyHtml}${msg.text}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     }
     div.innerHTML = contentHtml;
+
+    // Логика открытия панели эмодзи
+    const reactEl = div.querySelector('.add-reaction-btn');
+    if (reactEl) {
+      reactEl.onclick = (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
+        const picker = div.querySelector('.emoji-picker');
+        picker.style.display = 'flex';
+      };
+    }
 
     // --- ОТВЕТ (СВАЙП/ДАБЛ-КЛИК) ---
     let touchStartX = 0;
@@ -843,7 +890,7 @@ await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).
     // --- УДАЛЕНИЕ И РЕДАКТИРОВАНИЕ ---
     if (msg.uid === currentUser.id) {
       div.onclick = async (e) => {
-        if (e.target.classList.contains('edit-icon')) return;
+        if (e.target.classList.contains('edit-icon') || e.target.closest('.emoji-picker') || e.target.closest('.reaction-badge')) return;
 
         if (confirm('Удалить это сообщение?')) {
           const { error } = await supabase.rpc('delete_own_message', { msg_id: msg.id });
@@ -915,20 +962,18 @@ await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).
     }, 500);
   }
 
- // Автоматическое обновление статуса (время последнего визита) каждые 30 секунд
-setInterval(() => {
-  if (chatScreen.style.display !== 'none' && currentReceiverId && !onlineUsers.has(currentReceiverId)) {
-      updateOnlineUI();
-  }
-}, 30000);
- 
+  // Автоматическое обновление статуса (время последнего визита) каждые 30 секунд
+  setInterval(() => {
+    if (chatScreen.style.display !== 'none' && currentReceiverId && !onlineUsers.has(currentReceiverId)) {
+        updateOnlineUI();
+    }
+  }, 30000);
 </script>
 
 <script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
   }
- 
 </script>
 
 </body>
