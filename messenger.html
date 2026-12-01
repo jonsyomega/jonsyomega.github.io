@@ -60,13 +60,14 @@ body {
   .app-container {
   display: none;
   flex-direction: column;
-  height: 100vh;   /* Запасной вариант для старых браузеров */
-  height: 100dvh;  /* ДОБАВИТЬ ЭТО: динамическая высота под размер экрана телефона */
+  height: 100vh;
+  height: 100dvh; /* Динамическая высота, учитывает адресную строку Safari */
   max-width: 720px;
   width: 100%;
   margin: 0 auto;
   background: #0f1115;
 }
+
   .app-header {
     padding: 16px 20px;
     background: #161a22;
