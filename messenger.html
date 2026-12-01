@@ -2,20 +2,24 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Мессенджер (Supabase)</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    min-height: 100vh;
-    background: #0f1115;
-    color: #fff;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    display: flex;
-    flex-direction: column;
-  }
+  html, body {
+  height: 100%;
+  overflow: hidden; /* Запрещаем скролл всего сайта, скроллиться будет только чат */
+}
+
+body {
+  background: #0f1115;
+  color: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
   .login-box {
     display: block;
     width: 100%;
@@ -54,11 +58,11 @@
   .login-box button.secondary { background: transparent; border: 1px solid #262b36; color: #fff; }
   .status { margin-top: 16px; font-size: 13px; color: #8a8f98; text-align: center; min-height: 18px; }
 
-  .app-container {
+  app-container {
   display: none;
   flex-direction: column;
-  height: 100vh;   /* Запасной вариант для старых браузеров */
-  height: 100dvh;  /* ДОБАВИТЬ ЭТО: динамическая высота под размер экрана телефона */
+  height: 100vh;
+  height: 100dvh; /* Динамическая высота, учитывает адресную строку Safari */
   max-width: 720px;
   width: 100%;
   margin: 0 auto;
@@ -181,7 +185,16 @@
   .emoji-picker span { cursor: pointer; font-size: 20px; margin: 0 4px; transition: transform 0.1s; display: inline-block; }
   .emoji-picker span:hover { transform: scale(1.3); }
 
-  .chat-input { display: flex; gap: 10px; padding: 16px 20px; background: #161a22; border-top: 1px solid #262b36; align-items: center; }
+  chat-input {
+  display: flex;
+  gap: 10px;
+  padding: 16px 20px;
+  /* ДОБАВИТЬ ЭТУ СТРОКУ: отступ снизу для iPhone */
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  background: #161a22;
+  border-top: 1px solid #262b36;
+  align-items: center;
+}
   .chat-input input[type="text"] { flex: 1; padding: 12px 14px; background: #0f1115; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px; }
   .chat-input input[type="text"]:focus { outline: none; border-color: #ff7a00; }
   .chat-input button { padding: 12px 22px; background: #ff7a00; border: none; border-radius: 10px; color: #000; font-weight: 600; cursor: pointer; }
