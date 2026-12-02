@@ -194,27 +194,33 @@
   .emoji-picker span { cursor: pointer; font-size: 20px; margin: 0 4px; transition: transform 0.1s; display: inline-block; }
   .emoji-picker span:hover { transform: scale(1.3); }
 
- .chat-input {
-  display: flex;
-  gap: 8px; /* Чуть уменьшили расстояние между элементами */
-  padding: 10px 16px;
-  padding-bottom: calc(10px + env(safe-area-inset-bottom));
-  background: #161a22;
-  border-top: 1px solid #262b36;
-  align-items: center;
-  flex-shrink: 0;
-}
+ .chat-input { 
+  display: flex; 
+  gap: 8px; 
+  padding: 8px 12px; /* Сделали чуть тоньше */
+  padding-bottom: calc(8px + env(safe-area-inset-bottom)); 
+  background: #161a22; 
+  border-top: 1px solid #262b36; 
+  align-items: center; 
+  flex-shrink: 0; 
+ }
 
- .chat-input input[type="text"] {
-  flex: 1;
-  min-width: 0;
-  height: 44px; /* Фиксированная высота, как у кнопок */
-  padding: 0 16px; /* Убрали верх/низ padding, оставили только по бокам */
-  background: #0f1115;
-  border: 1px solid #262b36;
-  border-radius: 22px; /* Закругление в форме таблетки */
-  color: #fff;
-  font-size: 16px;
+ .chat-input input[type="text"] { 
+  flex: 1; 
+  min-width: 0; 
+  height: 40px; /* Высота как у кнопок */
+  padding: 0 16px; 
+  background: #1a1f29; /* Темно-серый фон (мягче, чем черный) */
+  border: 1px solid #262b36; 
+  border-radius: 20px; 
+  color: #fff; 
+  font-size: 16px; 
+  transition: border-color 0.2s;
+}
+/* Рамка загорается только когда мы печатаем */
+.chat-input input[type="text"]:focus {
+  outline: none;
+  border-color: #ff7a00;
 }
  
   .chat-input input[type="text"]:focus { outline: none; border-color: #ff7a00; }
@@ -234,22 +240,22 @@
   justify-content: center;
 }
  
-  .attach-btn {
-  background: #1f252f; /* Добавили легкий фон */
-  border: none;
-  font-size: 20px;
-  cursor: pointer;
-  color: #8a8f98;
-  width: 44px;     /* Фиксированная ширина */
-  height: 44px;    /* Фиксированная высота */
-  border-radius: 50%; /* Делаем круглой */
-  display: flex;
-  align-items: center;
+  .attach-btn { 
+  background: #ff7a00; /* Оранжевый фон */
+  border: none; 
+  font-size: 18px; 
+  cursor: pointer; 
+  color: #000; /* Черная скрепка */
+  width: 40px;     /* Уменьшили размер */
+  height: 40px; 
+  border-radius: 50%; 
+  display: flex; 
+  align-items: center; 
   justify-content: center;
-  flex-shrink: 0;
-  transition: background 0.2s;
+  flex-shrink: 0; 
+  transition: opacity 0.2s;
 }
-.attach-btn:hover { background: #2a313d; }
+.attach-btn:hover { opacity: 0.8; }
  
 </style>
 </head>
