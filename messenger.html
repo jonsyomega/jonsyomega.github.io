@@ -7,12 +7,13 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-  height: 100%;
-  overflow: hidden; /* Запрещаем скролл всего сайта, скроллиться будет только чат */
-}
-
-body {
+ ml, body {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
   background: #0f1115;
   color: #fff;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -60,8 +61,7 @@ body {
  .app-container {
   display: none;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh; /* Динамическая высота для мобильных браузеров */
+  height: 100%;
   max-width: 720px;
   width: 100%;
   margin: 0 auto;
@@ -137,7 +137,7 @@ body {
   .chat-substatus.typing { color: #ff7a00; display: block; }
   .chat-substatus.offline { color: #8a8f98; display: block; }
 
-  messages {
+  .messages {
   flex: 1;
   overflow-y: auto;
   padding: 20px;
