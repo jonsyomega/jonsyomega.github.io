@@ -662,6 +662,7 @@
     chatSubstatus.classList.remove('typing');
    
     contactsScreen.style.display = 'none';
+    document.querySelector('.app-header').style.display = 'none'; /* СКРЫВАЕМ ВЕРХНЮЮ ШАПКУ */
     chatScreen.style.display = 'flex';
     messagesEl.innerHTML = '';
    
@@ -685,6 +686,7 @@
   document.getElementById('backBtn').onclick = () => {
     if (messageChannel) supabase.removeChannel(messageChannel);
     chatScreen.style.display = 'none';
+    document.querySelector('.app-header').style.display = 'flex'; /* ВОЗВРАЩАЕМ ШАПКУ */
     contactsScreen.style.display = 'block';
     currentRoomId = null;
     currentReceiverId = null;
@@ -709,8 +711,11 @@
         if (error) { console.error(error); return; }
         messagesEl.innerHTML = '';
         data.forEach(renderMessage);
-        scrollToBottom();
-      });
+       // Фикс для iOS: скроллим вниз несколько раз с задержкой, пока экран прогружается 
+        setTimeout(scrollToBottom, 50); 
+        setTimeout(scrollToBottom, 200); 
+        setTimeout(scrollToBottom, 500);
+      });       
 
     messageChannel = supabase.channel(`room:${currentRoomId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
