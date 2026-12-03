@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Мессенджер (Supabase)</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1054,21 +1054,6 @@
         updateOnlineUI();
     }
   }, 30000);
- // ФИКС ДЛЯ SAFARI (чтобы шапка не убегала при клавиатуре)
-if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', () => {
-    const appContainer = document.querySelector('.app-container');
-    if (appContainer && window.getComputedStyle(appContainer).display !== 'none') {
-      // Принудительно задаем высоту, равную видимой части экрана
-      appContainer.style.height = window.visualViewport.height + 'px';
-    }
-    window.scrollTo(0, 0); // Запрещаем странице скроллиться
-  });
- 
-  window.visualViewport.addEventListener('scroll', () => {
-    window.scrollTo(0, 0); // Держим страницу намертво на месте
-  });
-}
 </script>
 
 <script>
