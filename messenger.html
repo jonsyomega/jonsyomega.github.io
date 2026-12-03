@@ -76,6 +76,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
   }
   .app-header .email { font-size: 14px; color: #8a8f98; }
   .app-header button {
@@ -126,7 +127,7 @@
   }
 
   .chat-screen { display: none; flex-direction: column; flex: 1; min-height: 0; }
-  .chat-header { padding: 16px 20px; background: #161a22; border-bottom: 1px solid #262b36; display: flex; align-items: center; gap: 15px; }
+  .chat-header { padding: 16px 20px; background: #161a22; border-bottom: 1px solid #262b36; display: flex; align-items: center; gap: 15px; flex-shrink: 0; }
   .back-btn { background: transparent; border: none; color: #ff7a00; font-size: 24px; cursor: pointer; padding-right: 10px; }
  
   .chat-title-wrapper { display: flex; flex-direction: column; }
@@ -208,25 +209,27 @@
  .chat-input input[type="text"] {
   flex: 1;
   min-width: 0;
-  height: 44px; /* Фиксированная высота, как у кнопок */
+  height: 42px; /* Фиксированная высота, как у кнопок */
   padding: 0 16px; /* Убрали верх/низ padding, оставили только по бокам */
   background: #0f1115;
   border: 1px solid #262b36;
-  border-radius: 22px; /* Закругление в форме таблетки */
+  border-radius: 21px; /* Закругление в форме таблетки */
   color: #fff;
   font-size: 16px;
+  transition: border-color 0.2s;
 }
  
-  .chat-input input[type="text"]:focus { outline: none; border-color: #ff7a00; }
+  .chat-input input[type="text"]:focus { outline: none; border-color: #444; }
+ 
  .chat-input button {
-  height: 44px; /* Одинаковая высота */
-  padding: 0 20px;
+  height: 42px; /* Одинаковая высота */
+  padding: 0 16px;
   background: #ff7a00;
   border: none;
-  border-radius: 22px; /* Закругление в форме таблетки */
+  border-radius: 21px; /* Закругление в форме таблетки */
   color: #000;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 14px;
   cursor: pointer;
   flex-shrink: 0;
   display: flex;
@@ -237,11 +240,11 @@
   .attach-btn {
   background: #1f252f; /* Добавили легкий фон */
   border: none;
-  font-size: 20px;
+  font-size: 18px;
   cursor: pointer;
-  color: #8a8f98;
-  width: 44px;     /* Фиксированная ширина */
-  height: 44px;    /* Фиксированная высота */
+  color: #000;
+  width: 42px;     /* Фиксированная ширина */
+  height: 42px;    /* Фиксированная высота */
   border-radius: 50%; /* Делаем круглой */
   display: flex;
   align-items: center;
