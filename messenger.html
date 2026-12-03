@@ -3,23 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Мессенджер (Supabase)</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
- ml, body {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  overflow: hidden;
-  background: #0f1115;
-  color: #fff;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  display: flex;
-  flex-direction: column;
-}
+ 
+  /* ЖЕСТКО ФИКСИРУЕМ ЭКРАН */
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: #0f1115;
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
   .login-box {
     display: block;
     width: 100%;
@@ -58,17 +56,18 @@
   .login-box button.secondary { background: transparent; border: 1px solid #262b36; color: #fff; }
   .status { margin-top: 16px; font-size: 13px; color: #8a8f98; text-align: center; min-height: 18px; }
 
- .app-container {
-  display: none;
-  flex-direction: column;
-  height: 100%;
-  max-width: 720px;
-  width: 100%;
-  margin: 0 auto;
-  background: #0f1115;
-  overflow: hidden; /* Запрещаем скролл самого контейнера */
-}
-
+  .app-container {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    height: 100dvh; /* Динамическая высота, учитывает клавиатуру */
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    background: #0f1115;
+    overflow: hidden;
+  }
+ 
   .app-header {
     padding: 16px 20px;
     background: #161a22;
@@ -76,7 +75,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    flex-shrink: 0;
+    flex-shrink: 0; /* Запрещаем сжиматься */
   }
   .app-header .email { font-size: 14px; color: #8a8f98; }
   .app-header button {
@@ -93,7 +92,7 @@
   .contacts-screen { flex: 1; overflow-y: auto; padding: 20px; }
  
   .search-box { display: flex; gap: 10px; margin-bottom: 25px; }
-  .search-box input { flex: 1; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; }
+  .search-box input { flex: 1; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;}
   .search-box input:focus { outline: none; border-color: #ff7a00; }
   .search-box button { padding: 0 20px; background: #ff7a00; border: none; border-radius: 10px; color: #000; font-weight: bold; cursor: pointer; }
 
@@ -126,8 +125,23 @@
     min-width: 22px; text-align: center;
   }
 
-  .chat-screen { display: none; flex-direction: column; flex: 1; min-height: 0; }
-  .chat-header { padding: 16px 20px; background: #161a22; border-bottom: 1px solid #262b36; display: flex; align-items: center; gap: 15px; flex-shrink: 0; }
+  .chat-screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    height: 100%;
+    overflow: hidden;
+  }
+ 
+  .chat-header {
+    padding: 16px 20px;
+    background: #161a22;
+    border-bottom: 1px solid #262b36;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-shrink: 0; /* Запрещаем сжиматься */
+  }
   .back-btn { background: transparent; border: none; color: #ff7a00; font-size: 24px; cursor: pointer; padding-right: 10px; }
  
   .chat-title-wrapper { display: flex; flex-direction: column; }
@@ -139,14 +153,15 @@
   .chat-substatus.offline { color: #8a8f98; display: block; }
 
   .messages {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0; /* ВОТ ЭТО решает проблему с выталкиванием поля ввода! */
-}
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0; /* МАГИЯ: не дает вытолкнуть поле ввода */
+  }
+ 
   .message { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.4; word-wrap: break-word; position: relative; }
   .message.mine { align-self: flex-end; background: #ff7a00; color: #000; cursor: pointer; }
   .message.other { align-self: flex-start; background: #262b36; color: #fff; }
@@ -172,6 +187,7 @@
     padding: 10px 20px;
     border-top: 1px solid #262b36;
     border-left: 4px solid #ff7a00;
+    flex-shrink: 0;
   }
   .reply-preview-content { font-size: 13px; color: #aaa; display: flex; flex-direction: column; overflow: hidden; }
   .reply-preview-author { font-weight: bold; color: #ff7a00; margin-bottom: 2px;}
@@ -195,65 +211,68 @@
   .emoji-picker span { cursor: pointer; font-size: 20px; margin: 0 4px; transition: transform 0.1s; display: inline-block; }
   .emoji-picker span:hover { transform: scale(1.3); }
 
- .chat-input {
-  display: flex;
-  gap: 8px; /* Чуть уменьшили расстояние между элементами */
-  padding: 10px 16px;
-  padding-bottom: calc(10px + env(safe-area-inset-bottom));
-  background: #161a22;
-  border-top: 1px solid #262b36;
-  align-items: center;
-  flex-shrink: 0;
-}
-
- .chat-input input[type="text"] {
-  flex: 1;
-  min-width: 0;
-  height: 42px; /* Фиксированная высота, как у кнопок */
-  padding: 0 16px; /* Убрали верх/низ padding, оставили только по бокам */
-  background: #0f1115;
-  border: 1px solid #262b36;
-  border-radius: 21px; /* Закругление в форме таблетки */
-  color: #fff;
-  font-size: 16px;
-  transition: border-color 0.2s;
-}
+  .chat-input {
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom)); /* Отступ для iPhone */
+    background: #161a22;
+    border-top: 1px solid #262b36;
+    align-items: center;
+    flex-shrink: 0; /* Запрещаем сжиматься */
+  }
  
-  .chat-input input[type="text"]:focus { outline: none; border-color: #444; }
+  .chat-input input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0 16px;
+    background: #0f1115;
+    border: 1px solid #262b36;
+    border-radius: 21px;
+    color: #fff;
+    font-size: 16px;
+    transition: border-color 0.2s;
+  }
+  .chat-input input[type="text"]:focus {
+    outline: none;
+    border-color: #444;
+  }
  
- .chat-input button {
-  height: 42px; /* Одинаковая высота */
-  padding: 0 16px;
-  background: #ff7a00;
-  border: none;
-  border-radius: 21px; /* Закругление в форме таблетки */
-  color: #000;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+  .chat-input button {
+    height: 42px;
+    padding: 0 16px;
+    background: #ff7a00;
+    border: none;
+    border-radius: 21px;
+    color: #000;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
+  }
+  .chat-input button:hover { opacity: 0.8; }
  
   .attach-btn {
-  background: #1f252f; /* Добавили легкий фон */
-  border: none;
-  font-size: 18px;
-  cursor: pointer;
-  color: #000;
-  width: 42px;     /* Фиксированная ширина */
-  height: 42px;    /* Фиксированная высота */
-  border-radius: 50%; /* Делаем круглой */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: background 0.2s;
-}
-.attach-btn:hover { background: #2a313d; }
- 
+    background: #ff7a00;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    color: #000;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.2s;
+  }
+  .attach-btn:hover { opacity: 0.8; }
 </style>
 </head>
 <body>
@@ -486,7 +505,7 @@
     }
   });
 
- // --- ПРИСУТСТВИЕ (ONLINE) ---
+  // --- ПРИСУТСТВИЕ (ONLINE) ---
   function setupPresence() {
     if (presenceChannel) supabase.removeChannel(presenceChannel);
     presenceChannel = supabase.channel('online-users', { config: { presence: { key: currentUser.id } } });
