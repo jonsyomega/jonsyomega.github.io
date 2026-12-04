@@ -8,29 +8,33 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
- 
- html, body {
-  height: 100%;
-  width: 100%;
-  overflow: hidden;
-  background: #0f1115;
-  color: #fff;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
+  
+  /* ЖЕСТКАЯ ФИКСАЦИЯ ЭКРАНА ДЛЯ IOS */
+  html, body {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+    background: #0f1115;
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
 
-  /* Форма входа - жестко по центру */
+  /* Форма входа по центру */
   .login-box {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 90%;
-  max-width: 420px;
-  background: #161a22;
-  border: 1px solid #262b36;
-  border-radius: 16px;
-  padding: 28px;
-}
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 420px;
+    background: #161a22;
+    border: 1px solid #262b36;
+    border-radius: 16px;
+    padding: 28px;
+  }
   .login-box h1 { font-size: 22px; margin-bottom: 16px; text-align: center; }
   .login-box input {
     width: 100%;
@@ -59,18 +63,18 @@
   .login-box button.secondary { background: transparent; border: 1px solid #262b36; color: #fff; }
   .status { margin-top: 16px; font-size: 13px; color: #8a8f98; text-align: center; min-height: 18px; }
 
-  /* Основной контейнер приложения */
- .app-container {
-  display: none;
-  flex-direction: column;
-  width: 100%;
-  max-width: 720px;
-  height: 100%; /* JS сам подгонит высоту под клавиатуру */
-  margin: 0 auto;
-  background: #0f1115;
-  overflow: hidden;
-}
- 
+  /* Основной контейнер */
+  .app-container {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    max-width: 720px;
+    height: 100%; /* JS будет управлять этой высотой */
+    margin: 0 auto;
+    background: #0f1115;
+    overflow: hidden;
+  }
+  
   .app-header {
     padding: 16px 20px;
     background: #161a22;
@@ -105,7 +109,7 @@
     margin-bottom: 10px; cursor: pointer; transition: background 0.2s;
   }
   .contact-item:hover { background: #1f252f; border-color: #ff7a00; }
- 
+  
   .avatar-wrapper { position: relative; margin-right: 15px; }
   .contact-avatar {
     width: 40px; height: 40px; background: #ff7a00; border-radius: 50%;
@@ -121,7 +125,7 @@
 
   .contact-info { flex: 1; display: flex; flex-direction: column; }
   .contact-name { font-size: 16px; font-weight: 500; }
- 
+  
   .unread-badge {
     background: #ff3b30; color: #fff; border-radius: 20px;
     padding: 2px 8px; font-size: 12px; font-weight: bold;
@@ -129,56 +133,56 @@
   }
 
   /* Экран чата */
-  .chat-screen {
-    display: none;
-    flex-direction: column;
-    flex: 1;
+  .chat-screen { 
+    display: none; 
+    flex-direction: column; 
+    flex: 1; 
     height: 100%;
     overflow: hidden;
   }
- 
-  .chat-header {
-    padding: 16px 20px;
-    background: #161a22;
-    border-bottom: 1px solid #262b36;
-    display: flex;
-    align-items: center;
-    gap: 15px;
+  
+  .chat-header { 
+    padding: 16px 20px; 
+    background: #161a22; 
+    border-bottom: 1px solid #262b36; 
+    display: flex; 
+    align-items: center; 
+    gap: 15px; 
     flex-shrink: 0;
   }
   .back-btn { background: transparent; border: none; color: #ff7a00; font-size: 24px; cursor: pointer; padding-right: 10px; }
- 
+  
   .chat-title-wrapper { display: flex; flex-direction: column; }
   .chat-title { font-weight: 600; font-size: 16px; }
- 
+  
   .chat-substatus { font-size: 12px; height: 14px; display: none; }
   .chat-substatus.online { color: #22c55e; display: block; }
   .chat-substatus.typing { color: #ff7a00; display: block; }
   .chat-substatus.offline { color: #8a8f98; display: block; }
 
   /* Сообщения */
-  .messages {
-    flex: 1;
-    overflow-y: auto;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  .messages { 
+    flex: 1; 
+    overflow-y: auto; 
+    padding: 20px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 10px; 
     min-height: 0;
   }
- 
+  
   .message { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.4; word-wrap: break-word; position: relative; }
   .message.mine { align-self: flex-end; background: #ff7a00; color: #000; cursor: pointer; }
   .message.other { align-self: flex-start; background: #262b36; color: #fff; }
- 
+  
   .message .time { font-size: 10px; opacity: .6; display: inline-block; margin-left: 8px; float: right; margin-top: 4px; }
- 
+  
   .edit-icon { cursor: pointer; margin-left: 6px; font-size: 12px; opacity: 0.6; transition: opacity 0.2s; display: inline-block; float: right; margin-top: 3px;}
   .edit-icon:hover { opacity: 1; }
 
   .message .checks { font-size: 12px; margin-left: 4px; color: rgba(0,0,0,0.4); font-weight: bold; }
-  .message .checks.read { color: #000; }
- 
+  .message .checks.read { color: #000; } 
+  
   .message img { max-width: 100%; border-radius: 8px; margin-top: 5px; display: block; }
   .message .file-link { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: bold; margin-top: 5px; }
   .message.mine .file-link { color: #000; }
@@ -199,7 +203,7 @@
   .reply-preview-author { font-weight: bold; color: #ff7a00; margin-bottom: 2px;}
   .reply-preview-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 500px; }
   .cancel-reply-btn { background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer; }
- 
+  
   .quoted-msg { background: rgba(0,0,0,0.1); padding: 6px 10px; border-radius: 6px; margin-bottom: 6px; border-left: 3px solid #ff7a00; font-size: 13px; }
   .message.mine .quoted-msg { border-left-color: #fff; background: rgba(255,255,255,0.2); }
   .quoted-author { font-weight: bold; display: block; margin-bottom: 2px; }
@@ -209,71 +213,72 @@
   .reaction-badge { background: rgba(0,0,0,0.1); padding: 2px 6px; border-radius: 12px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: transform 0.1s; }
   .reaction-badge:hover { transform: scale(1.05); }
   .message.mine .reaction-badge { background: rgba(255,255,255,0.25); }
- 
+  
   .add-reaction-btn { cursor: pointer; margin-left: 6px; font-size: 13px; opacity: 0.5; float: right; margin-top: 2px; transition: opacity 0.2s; }
   .add-reaction-btn:hover { opacity: 1; }
- 
+  
   .emoji-picker { display: none; position: absolute; bottom: 100%; left: 0; background: #1f252f; border: 1px solid #444; border-radius: 20px; padding: 6px 12px; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.5); margin-bottom: 5px; }
   .emoji-picker span { cursor: pointer; font-size: 20px; margin: 0 4px; transition: transform 0.1s; display: inline-block; }
   .emoji-picker span:hover { transform: scale(1.3); }
 
-  /* Поле ввода */
-  .chat-input {
-    display: flex;
-    gap: 8px;
-    padding: 8px 12px;
+  /* Поле ввода (УВЕЛИЧЕНА ШИРИНА, КНОПКИ КОМПАКТНЫЕ) */
+  .chat-input { 
+    display: flex; 
+    gap: 8px; 
+    padding: 8px 12px; 
     padding-bottom: calc(8px + env(safe-area-inset-bottom));
-    background: #161a22;
-    border-top: 1px solid #262b36;
-    align-items: center;
+    background: #161a22; 
+    border-top: 1px solid #262b36; 
+    align-items: center; 
     flex-shrink: 0;
   }
- 
-  .chat-input input[type="text"] {
-    flex: 1;
-    min-width: 0;
-    height: 42px;
-    padding: 0 16px;
-    background: #0f1115;
-    border: 1px solid #262b36;
-    border-radius: 21px;
-    color: #fff;
-    font-size: 16px;
+  
+  .chat-input input[type="text"] { 
+    flex: 1; 
+    min-width: 0; 
+    height: 42px; 
+    padding: 0 16px; 
+    background: #0f1115; 
+    border: 1px solid #262b36; 
+    border-radius: 21px; 
+    color: #fff; 
+    font-size: 16px; 
     transition: border-color 0.2s;
   }
   .chat-input input[type="text"]:focus { outline: none; border-color: #444; }
- 
-  .chat-input button {
-    height: 42px;
-    padding: 0 16px;
-    background: #ff7a00;
-    border: none;
-    border-radius: 21px;
-    color: #000;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    flex-shrink: 0;
+  
+  /* Кнопка отправить (круглая) */
+  .chat-input button { 
+    height: 42px; 
+    width: 42px;
+    padding: 0; 
+    background: #ff7a00; 
+    border: none; 
+    border-radius: 50%; 
+    color: #000; 
+    cursor: pointer; 
+    flex-shrink: 0; 
     display: flex;
     align-items: center;
     justify-content: center;
     transition: opacity 0.2s;
   }
   .chat-input button:hover { opacity: 0.8; }
- 
-  .attach-btn {
-    background: #ff7a00;
-    border: none;
-    font-size: 18px;
-    cursor: pointer;
-    color: #000;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
+  
+  /* Кнопка скрепки (круглая) */
+  .attach-btn { 
+    background: #ff7a00; 
+    border: none; 
+    font-size: 18px; 
+    cursor: pointer; 
+    color: #000; 
+    width: 42px; 
+    height: 42px; 
+    border-radius: 50%; 
+    display: flex; 
+    align-items: center; 
     justify-content: center;
-    flex-shrink: 0;
+    flex-shrink: 0; 
     transition: opacity 0.2s;
   }
   .attach-btn:hover { opacity: 0.8; }
@@ -315,7 +320,7 @@
       </div>
     </div>
     <div class="messages" id="messages"></div>
-   
+    
     <div class="reply-preview" id="replyPreview">
       <div class="reply-preview-content">
         <span class="reply-preview-author" id="replyAuthor">Имя</span>
@@ -327,20 +332,26 @@
     <div class="chat-input">
       <button class="attach-btn" id="attachBtn" title="Прикрепить файл">📎</button>
       <input type="file" id="fileInput" style="display: none;" accept="image/*,application/pdf">
-     
+      
       <input id="messageInput" type="text" placeholder="Написать сообщение...">
-      <button id="sendBtn">Отправить</button>
+      
+      <!-- ЗНАЧОК ОТПРАВКИ (САМОЛЕТИК) -->
+      <button id="sendBtn" title="Отправить">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
     </div>
   </div>
 </div>
 
 <script type="module">
-  // Сменили CDN на esm.sh (он стабильнее работает в РФ)
   import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
   const SUPABASE_URL = "https://nvjrhrebhlcnnxpjzylx.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52anJocmViaGxjbm54cGp6eWx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3OTMyNTYsImV4cCI6MjExMDM2OTI1Nn0.BzdRl7PnKIa4HAw9jzPkptiAd9uN2xA_axIwCKdzLqE";
- 
+  
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     realtime: { transport: WebSocket }
   });
@@ -383,21 +394,21 @@
   const messagesEl = document.getElementById('messages');
   const userEmail = document.getElementById('userEmail');
   const messageInput = document.getElementById('messageInput');
- 
+  
   let currentUser = null;
   let currentUserName = '';
   let currentRoomId = null;
   let currentReceiverId = null;
   let currentReplyMessage = null;
   let currentReceiverLastSeen = null;
- 
+  
   let messageChannel = null;
   let globalChannel = null;
   let presenceChannel = null;
   let isLoadingChats = false;
   let typingTimeout = null;
   let heartbeatInterval = null;
- 
+  
   let onlineUsers = new Set();
 
   function formatLastSeen(dateString) {
@@ -408,19 +419,19 @@
     const now = new Date();
     const diffMs = now - date;
     const diffMins = Math.floor(diffMs / 60000);
-   
+    
     if (diffMins < 1) return 'только что';
     if (diffMins < 60) return `${diffMins} мин. назад`;
-   
+    
     const isToday = now.toDateString() === date.toDateString();
     const timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-   
+    
     if (isToday) return `сегодня в ${timeStr}`;
-   
+    
     const yesterday = new Date(now);
     yesterday.setDate(now.getDate() - 1);
     if (yesterday.toDateString() === date.toDateString()) return `вчера в ${timeStr}`;
-   
+    
     return date.toLocaleDateString('ru-RU') + ` в ${timeStr}`;
   }
 
@@ -471,16 +482,16 @@
     if (session) {
       currentUser = session.user;
       currentUserName = currentUser.user_metadata.name || currentUser.email;
-     
+      
       loginBox.style.display = 'none';
       appContainer.style.display = 'flex';
-      appHeader.style.display = 'flex';
+      appHeader.style.display = 'flex'; 
       userEmail.textContent = currentUserName;
 
       loadRecentChats();
       setupGlobalListener();
       setupPresence();
-     
+      
       await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 
       if (messaging) setupNotifications();
@@ -668,7 +679,7 @@
     chatSubstatus.classList.remove('typing');
    
     contactsScreen.style.display = 'none';
-    appHeader.style.display = 'none'; // Скрываем верхнюю шапку
+    appHeader.style.display = 'none';
     chatScreen.style.display = 'flex';
     messagesEl.innerHTML = '';
    
@@ -692,7 +703,7 @@
   document.getElementById('backBtn').onclick = () => {
     if (messageChannel) supabase.removeChannel(messageChannel);
     chatScreen.style.display = 'none';
-    appHeader.style.display = 'flex'; // Возвращаем верхнюю шапку
+    appHeader.style.display = 'flex';
     contactsScreen.style.display = 'block';
     currentRoomId = null;
     currentReceiverId = null;
@@ -718,7 +729,6 @@
         messagesEl.innerHTML = '';
         data.forEach(renderMessage);
        
-        // Фикс: принудительно скроллим вниз
         requestAnimationFrame(() => {
             messagesEl.scrollTop = messagesEl.scrollHeight;
             setTimeout(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }, 100);
@@ -993,7 +1003,7 @@
       };
     }
 
-      const editEl = div.querySelector('.edit-icon');
+    const editEl = div.querySelector('.edit-icon');
     if (editEl) {
       editEl.onclick = async (e) => {
         e.stopPropagation();
@@ -1009,7 +1019,7 @@
       };
     }
 
-    messagesEl.appendChild(div);
+   messagesEl.appendChild(div);
   }
 
   async function setupNotifications() {
@@ -1060,27 +1070,25 @@
   }, 30000);
 
   // ФИКС ДЛЯ SAFARI (iOS) - запрещаем странице скроллиться
-if (window.visualViewport) {
-  const handleResize = () => {
-    const appContainer = document.querySelector('.app-container');
-    if (appContainer && window.getComputedStyle(appContainer).display !== 'none') {
-      // Принудительно ставим высоту под видимую часть экрана
-      appContainer.style.height = window.visualViewport.height + 'px';
-    }
-  };
- 
-  window.visualViewport.addEventListener('resize', handleResize);
-  handleResize();
-}
-
-// ЗАЩИТА ОТ ПРЫЖКОВ: Если фокусируешься на поле ввода, принудительно возвращаем экран на место
-document.addEventListener('focusin', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-    setTimeout(() => { window.scrollTo(0, 0); }, 50);
-    setTimeout(() => { window.scrollTo(0, 0); }, 200);
-    setTimeout(() => { window.scrollTo(0, 0); }, 400);
+  if (window.visualViewport) {
+    const handleResize = () => {
+      const appContainer = document.querySelector('.app-container');
+      if (appContainer && window.getComputedStyle(appContainer).display !== 'none') {
+        appContainer.style.height = window.visualViewport.height + 'px';
+      }
+    };
+    window.visualViewport.addEventListener('resize', handleResize);
+    handleResize();
   }
-});
+
+  // ЗАЩИТА ОТ ПРЫЖКОВ ПРИ ФОКУСЕ
+  document.addEventListener('focusin', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+      setTimeout(() => { window.scrollTo(0, 0); }, 50);
+      setTimeout(() => { window.scrollTo(0, 0); }, 200);
+      setTimeout(() => { window.scrollTo(0, 0); }, 400);
+    }
+  });
 </script>
 
 <script>
