@@ -9,14 +9,14 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
  
-  html, body {
+ html, body {
   height: 100%;
   width: 100%;
   overflow: hidden;
   background: #0f1115;
   color: #fff;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
+}
 
   /* Форма входа - жестко по центру */
   .login-box {
@@ -30,7 +30,7 @@
   border: 1px solid #262b36;
   border-radius: 16px;
   padding: 28px;
-  }
+}
   .login-box h1 { font-size: 22px; margin-bottom: 16px; text-align: center; }
   .login-box input {
     width: 100%;
@@ -60,7 +60,7 @@
   .status { margin-top: 16px; font-size: 13px; color: #8a8f98; text-align: center; min-height: 18px; }
 
   /* Основной контейнер приложения */
-  .app-container {
+ .app-container {
   display: none;
   flex-direction: column;
   width: 100%;
@@ -69,7 +69,7 @@
   margin: 0 auto;
   background: #0f1115;
   overflow: hidden;
-  }
+}
  
   .app-header {
     padding: 16px 20px;
@@ -1068,7 +1068,7 @@ if (window.visualViewport) {
       appContainer.style.height = window.visualViewport.height + 'px';
     }
   };
-  
+ 
   window.visualViewport.addEventListener('resize', handleResize);
   handleResize();
 }
