@@ -1059,17 +1059,28 @@
     }
   }, 30000);
 
-  if (window.visualViewport) {
-    const handleResize = () => {
-      const appContainer = document.querySelector('.app-container');
-      if (appContainer && window.getComputedStyle(appContainer).display !== 'none') {
-        appContainer.style.height = window.visualViewport.height + 'px';
-      }
-    };
-    window.visualViewport.addEventListener('resize', handleResize);
-    window.visualViewport.addEventListener('scroll', handleResize);
-    handleResize();
+  // ФИКС ДЛЯ SAFARI (iOS) - запрещаем странице скроллиться
+if (window.visualViewport) {
+  const handleResize = () => {
+    const appContainer = document.querySelector('.app-container');
+    if (appContainer && window.getComputedStyle(appContainer).display !== 'none') {
+      // Принудительно ставим высоту под видимую часть экрана
+      appContainer.style.height = window.visualViewport.height + 'px';
+    }
+  };
+  
+  window.visualViewport.addEventListener('resize', handleResize);
+  handleResize();
+}
+
+// ЗАЩИТА ОТ ПРЫЖКОВ: Если фокусируешься на поле ввода, принудительно возвращаем экран на место
+document.addEventListener('focusin', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+    setTimeout(() => { window.scrollTo(0, 0); }, 50);
+    setTimeout(() => { window.scrollTo(0, 0); }, 200);
+    setTimeout(() => { window.scrollTo(0, 0); }, 400);
   }
+});
 </script>
 
 <script>
