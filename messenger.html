@@ -538,578 +538,579 @@
     }
   });
 
-  / --- ПРИСУТСТВИЕ (ONLINE) ---
-  function setupPresence() {
-    if (presenceChannel) supabase.removeChannel(presenceChannel);
-    presenceChannel = supabase.channel('online-users', { config: { presence: { key: currentUser.id } } });
+  // --- ПРИСУТСТВИЕ (ONLINE) ---
+  function setupPresence() {
+    if (presenceChannel) supabase.removeChannel(presenceChannel);
+    presenceChannel = supabase.channel('online-users', { config: { presence: { key: currentUser.id } } });
 
-    presenceChannel
-      .on('presence', { event: 'sync' }, () => {
-        const state = presenceChannel.presenceState();
-        onlineUsers.clear();
-        for (const id in state) { onlineUsers.add(id); }
-        updateOnlineUI();
-      })
-      .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await presenceChannel.track({ online_at: new Date().toISOString() });
-        }
-      });
+    presenceChannel
+      .on('presence', { event: 'sync' }, () => {
+        const state = presenceChannel.presenceState();
+        onlineUsers.clear();
+        for (const id in state) { onlineUsers.add(id); }
+        updateOnlineUI();
+      })
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await presenceChannel.track({ online_at: new Date().toISOString() });
+        }
+      });
 
-    window.addEventListener('beforeunload', () => {
-        if (presenceChannel) presenceChannel.untrack();
-    });
-  }
+    window.addEventListener('beforeunload', () => {
+        if (presenceChannel) presenceChannel.untrack();
+    });
+  }
 
-  function updateOnlineUI() {
-    if (contactsScreen.style.display !== 'none') {
-      const items = contactsList.querySelectorAll('.contact-item');
-      items.forEach(item => {
-        const userId = item.dataset.id;
-        const dot = item.querySelector('.online-dot');
-        if (dot) dot.style.display = onlineUsers.has(userId) ? 'block' : 'none';
-      });
-    }
+  function updateOnlineUI() {
+    if (contactsScreen.style.display !== 'none') {
+      const items = contactsList.querySelectorAll('.contact-item');
+      items.forEach(item => {
+        const userId = item.dataset.id;
+        const dot = item.querySelector('.online-dot');
+        if (dot) dot.style.display = onlineUsers.has(userId) ? 'block' : 'none';
+      });
+    }
 
-    if (chatScreen.style.display !== 'none' && currentReceiverId) {
-      if (chatSubstatus.classList.contains('typing')) return;
+    if (chatScreen.style.display !== 'none' && currentReceiverId) {
+      if (chatSubstatus.classList.contains('typing')) return;
 
-      if (onlineUsers.has(currentReceiverId)) {
-        chatSubstatus.textContent = 'в сети';
-        chatSubstatus.className = 'chat-substatus online';
-      } else {
-        if (currentReceiverLastSeen) {
-          chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
-        } else {
-          chatSubstatus.textContent = 'не в сети';
-        }
-        chatSubstatus.className = 'chat-substatus offline';
-      }
-    }
-  }
+      if (onlineUsers.has(currentReceiverId)) {
+        chatSubstatus.textContent = 'в сети';
+        chatSubstatus.className = 'chat-substatus online';
+      } else {
+        if (currentReceiverLastSeen) {
+          chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
+        } else {
+          chatSubstatus.textContent = 'не в сети';
+        }
+        chatSubstatus.className = 'chat-substatus offline';
+      }
+    }
+  }
 
-  function setupGlobalListener() {
-    if (globalChannel) supabase.removeChannel(globalChannel);
-    globalChannel = supabase.channel('global-messages')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
-        if (contactsScreen.style.display !== 'none' && payload.new.uid !== currentUser.id) {
-            loadRecentChats();
-            playNotificationSound();
-        }
-      })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, () => {
-        if (contactsScreen.style.display !== 'none') loadRecentChats();
-      })
-      .subscribe();
-  }
+  function setupGlobalListener() {
+    if (globalChannel) supabase.removeChannel(globalChannel);
+    globalChannel = supabase.channel('global-messages')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+        if (contactsScreen.style.display !== 'none' && payload.new.uid !== currentUser.id) {
+            loadRecentChats();
+            playNotificationSound();
+        }
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, () => {
+        if (contactsScreen.style.display !== 'none') loadRecentChats();
+      })
+      .subscribe();
+  }
 
-  document.getElementById('searchBtn').onclick = async () => {
-    const emailToFind = document.getElementById('searchEmail').value.trim();
-    if (!emailToFind) return;
-    const { data, error } = await supabase.from('profiles').select('*').eq('email', emailToFind).limit(1);
-    if (error || !data || data.length === 0) { alert('Пользователь не найден!'); return; }
-    const user = data[0];
-    if (user.id === currentUser.id) { alert('Это ваш email!'); return; }
-    document.getElementById('searchEmail').value = '';
-    openChat(user.id, user.name || user.email, user.last_seen);
-  };
+  document.getElementById('searchBtn').onclick = async () => {
+    const emailToFind = document.getElementById('searchEmail').value.trim();
+    if (!emailToFind) return;
+    const { data, error } = await supabase.from('profiles').select('*').eq('email', emailToFind).limit(1);
+    if (error || !data || data.length === 0) { alert('Пользователь не найден!'); return; }
+    const user = data[0];
+    if (user.id === currentUser.id) { alert('Это ваш email!'); return; }
+    document.getElementById('searchEmail').value = '';
+    openChat(user.id, user.name || user.email, user.last_seen);
+  };
 
-  async function loadRecentChats() {
-    if (isLoadingChats) return;
-    isLoadingChats = true;
-    contactsList.innerHTML = '<p style="color:#8a8f98; font-size:14px;">Загрузка...</p>';
-   
-    try {
-      const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
-      if (error) throw error;
+  async function loadRecentChats() {
+    if (isLoadingChats) return;
+    isLoadingChats = true;
+    contactsList.innerHTML = '<p style="color:#8a8f98; font-size:14px;">Загрузка...</p>';
+   
+    try {
+      const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
+      if (error) throw error;
 
-      const unreadCounts = {};
-      messages.forEach(msg => {
-        if (msg.uid !== currentUser.id && !msg.is_read) {
-          unreadCounts[msg.room_id] = (unreadCounts[msg.room_id] || 0) + 1;
-        }
-      });
+      const unreadCounts = {};
+      messages.forEach(msg => {
+        if (msg.uid !== currentUser.id && !msg.is_read) {
+          unreadCounts[msg.room_id] = (unreadCounts[msg.room_id] || 0) + 1;
+        }
+      });
 
-      const uniqueRooms = [...new Set(messages.map(m => m.room_id))];
-      const fragment = document.createDocumentFragment();
-     
-      if (uniqueRooms.length === 0) {
-        const p = document.createElement('p');
-        p.style.color = '#8a8f98';
-        p.style.fontSize = '14px';
-        p.textContent = 'У вас пока нет переписок. Найдите собеседника по Email выше.';
-        fragment.appendChild(p);
-      } else {
-        for (const room of uniqueRooms) {
-          const usersInRoom = room.split('_');
-          const otherUserId = usersInRoom.find(id => id !== currentUser.id);
-         
-          let displayName = 'Собеседник';
-          let initial = '?';
-          let lastSeen = null;
-          const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: otherUserId });
-          if (profileData && profileData.length > 0) {
-            displayName = profileData[0].name || profileData[0].email;
-            initial = displayName.charAt(0).toUpperCase();
-            lastSeen = profileData[0].last_seen;
-          }
-         const unreadCount = unreadCounts[room] || 0;
-          const isOnline = onlineUsers.has(otherUserId);
-         
-          const div = document.createElement('div');
-          div.className = 'contact-item';
-          div.dataset.id = otherUserId;
-         
-          div.innerHTML = `
-            <div class="avatar-wrapper">
-              <div class="contact-avatar">${initial}</div>
-              <div class="online-dot" style="display: ${isOnline ? 'block' : 'none'}"></div>
-            </div>
-            <div class="contact-info">
-              <div class="contact-name">${displayName}</div>
-            </div>
-            ${unreadCount > 0 ? `<div class="unread-badge">${unreadCount}</div>` : ''}
-          `;
-          div.onclick = () => openChat(otherUserId, displayName, lastSeen);
-          fragment.appendChild(div);
-        }
-      }
-      contactsList.innerHTML = '';
-      contactsList.appendChild(fragment);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      isLoadingChats = false;
-    }
-  }
+      const uniqueRooms = [...new Set(messages.map(m => m.room_id))];
+      const fragment = document.createDocumentFragment();
+     
+      if (uniqueRooms.length === 0) {
+        const p = document.createElement('p');
+        p.style.color = '#8a8f98';
+        p.style.fontSize = '14px';
+        p.textContent = 'У вас пока нет переписок. Найдите собеседника по Email выше.';
+        fragment.appendChild(p);
+      } else {
+        for (const room of uniqueRooms) {
+          const usersInRoom = room.split('_');
+          const otherUserId = usersInRoom.find(id => id !== currentUser.id);
+         
+          let displayName = 'Собеседник';
+          let initial = '?';
+          let lastSeen = null;
+          const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: otherUserId });
+          if (profileData && profileData.length > 0) {
+            displayName = profileData[0].name || profileData[0].email;
+            initial = displayName.charAt(0).toUpperCase();
+            lastSeen = profileData[0].last_seen;
+          }
 
-  async function openChat(receiverId, receiverName, lastSeen = null) {
-    const ids = [currentUser.id, receiverId].sort();
-    currentRoomId = `${ids[0]}_${ids[1]}`;
-   
-    chatTitle.textContent = receiverName;
-    currentReceiverId = receiverId;
-    currentReceiverLastSeen = lastSeen;
-   
-    chatSubstatus.classList.remove('typing');
-   
-    contactsScreen.style.display = 'none';
-    appHeader.style.display = 'none';
-    chatScreen.style.display = 'flex';
-    messagesEl.innerHTML = '';
-   
-    updateOnlineUI();
-    loadMessages();
-    markMessagesAsRead();
+          const unreadCount = unreadCounts[room] || 0;
+          const isOnline = onlineUsers.has(otherUserId);
+         
+          const div = document.createElement('div');
+          div.className = 'contact-item';
+          div.dataset.id = otherUserId;
+         
+          div.innerHTML = `
+            <div class="avatar-wrapper">
+              <div class="contact-avatar">${initial}</div>
+              <div class="online-dot" style="display: ${isOnline ? 'block' : 'none'}"></div>
+            </div>
+            <div class="contact-info">
+              <div class="contact-name">${displayName}</div>
+            </div>
+            ${unreadCount > 0 ? `<div class="unread-badge">${unreadCount}</div>` : ''}
+          `;
+          div.onclick = () => openChat(otherUserId, displayName, lastSeen);
+          fragment.appendChild(div);
+        }
+      }
+      contactsList.innerHTML = '';
+      contactsList.appendChild(fragment);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      isLoadingChats = false;
+    }
+  }
 
-    try {
-      const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
-      if (data && data.length > 0) {
-          currentReceiverLastSeen = data[0].last_seen;
-          updateOnlineUI();
-      }
-    } catch (err) {
-      console.log("Ошибка загрузки времени:", err);
-    }
+  async function openChat(receiverId, receiverName, lastSeen = null) {
+    const ids = [currentUser.id, receiverId].sort();
+    currentRoomId = `${ids[0]}_${ids[1]}`;
+   
+    chatTitle.textContent = receiverName;
+    currentReceiverId = receiverId;
+    currentReceiverLastSeen = lastSeen;
+   
+    chatSubstatus.classList.remove('typing');
+   
+    contactsScreen.style.display = 'none';
+    appHeader.style.display = 'none';
+    chatScreen.style.display = 'flex';
+    messagesEl.innerHTML = '';
+   
+    updateOnlineUI();
+    loadMessages();
+    markMessagesAsRead();
 
-    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
-  }
+    try {
+      const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
+      if (data && data.length > 0) {
+          currentReceiverLastSeen = data[0].last_seen;
+          updateOnlineUI();
+      }
+    } catch (err) {
+      console.log("Ошибка загрузки времени:", err);
+    }
 
-  document.getElementById('backBtn').onclick = () => {
-    if (messageChannel) supabase.removeChannel(messageChannel);
-    chatScreen.style.display = 'none';
-    appHeader.style.display = 'flex';
-    contactsScreen.style.display = 'block';
-    currentRoomId = null;
-    currentReceiverId = null;
-    loadRecentChats();
-  };
+    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+  }
 
-  document.getElementById('cancelReplyBtn').onclick = () => {
-    currentReplyMessage = null;
-    document.getElementById('replyPreview').style.display = 'none';
-  };
+  document.getElementById('backBtn').onclick = () => {
+    if (messageChannel) supabase.removeChannel(messageChannel);
+    chatScreen.style.display = 'none';
+    appHeader.style.display = 'flex';
+    contactsScreen.style.display = 'block';
+    currentRoomId = null;
+    currentReceiverId = null;
+    loadRecentChats();
+  };
 
-  async function markMessagesAsRead() {
-    if (!currentRoomId || !currentUser) return;
-    await supabase.from('messages').update({ is_read: true }).eq('room_id', currentRoomId).neq('uid', currentUser.id).eq('is_read', false);
-  }
+  document.getElementById('cancelReplyBtn').onclick = () => {
+    currentReplyMessage = null;
+    document.getElementById('replyPreview').style.display = 'none';
+  };
 
-  function loadMessages() {
-    if (messageChannel) supabase.removeChannel(messageChannel);
+  async function markMessagesAsRead() {
+    if (!currentRoomId || !currentUser) return;
+    await supabase.from('messages').update({ is_read: true }).eq('room_id', currentRoomId).neq('uid', currentUser.id).eq('is_read', false);
+  }
 
-    supabase.from('messages').select('*').eq('room_id', currentRoomId).order('created_at', { ascending: true })
-      .then(({ data, error }) => {
-        if (error) { console.error(error); return; }
-        messagesEl.innerHTML = '';
-        data.forEach(renderMessage);
-       
-        requestAnimationFrame(() => {
-            messagesEl.scrollTop = messagesEl.scrollHeight;
-            setTimeout(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }, 100);
-            setTimeout(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }, 400);
-            setTimeout(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }, 800);
-        });
-      });
+  function loadMessages() {
+    if (messageChannel) supabase.removeChannel(messageChannel);
 
-    messageChannel = supabase.channel(`room:${currentRoomId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
-        (payload) => {
-          renderMessage(payload.new);
-          messagesEl.scrollTop = messagesEl.scrollHeight;
-          hideTypingStatus();
-          if (payload.new.uid !== currentUser.id) {
-              markMessagesAsRead();
-              playNotificationSound();
-          }
-        }
-      )
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
-        (payload) => {
-           const msgDiv = document.getElementById(`msg-${payload.new.id}`);
-           if (msgDiv) {
-               const checks = msgDiv.querySelector('.checks');
-               if (checks && payload.new.is_read) {
-                   checks.innerHTML = '✓✓';
-                   checks.classList.add('read');
-               }
-              
-               if (payload.new.is_edited && payload.new.text !== payload.old.text) {
-                   loadMessages();
-               }
-              
-               if (JSON.stringify(payload.new.reactions) !== JSON.stringify(payload.old.reactions)) {
-                   loadMessages();
-               }
-           }
-        }
-      )
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' },
-        (payload) => {
-           if (payload.old && payload.old.id) {
-               const msgDiv = document.getElementById(`msg-${payload.old.id}`);
-               if (msgDiv) msgDiv.remove();
-           }
-        }
-      )
-      .on('broadcast', { event: 'typing' }, (payload) => {
-          if (payload.payload.userId !== currentUser.id) {
-              if (payload.payload.isTyping) {
-                  chatSubstatus.textContent = 'печатает...';
-                  chatSubstatus.className = 'chat-substatus typing';
-              } else {
-                  hideTypingStatus();
-              }
-          }
-      })
-      .subscribe();
-  }
+    supabase.from('messages').select('*').eq('room_id', currentRoomId).order('created_at', { ascending: true })
+      .then(({ data, error }) => {
+        if (error) { console.error(error); return; }
+        messagesEl.innerHTML = '';
+        data.forEach(renderMessage);
+       
+        requestAnimationFrame(() => {
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            setTimeout(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }, 100);
+            setTimeout(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }, 400);
+            setTimeout(() => { messagesEl.scrollTop = messagesEl.scrollHeight; }, 800);
+        });
+      });
 
-  function hideTypingStatus() {
-      if (currentReceiverId && onlineUsers.has(currentReceiverId)) {
-          chatSubstatus.textContent = 'в сети';
-          chatSubstatus.className = 'chat-substatus online';
-      } else {
-          if (currentReceiverLastSeen) {
-            chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
-          } else {
-            chatSubstatus.textContent = 'не в сети';
-          }
-          chatSubstatus.className = 'chat-substatus offline';
-      }
-  }
+    messageChannel = supabase.channel(`room:${currentRoomId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
+        (payload) => {
+          renderMessage(payload.new);
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+          hideTypingStatus();
+          if (payload.new.uid !== currentUser.id) {
+              markMessagesAsRead();
+              playNotificationSound();
+          }
+        }
+      )
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
+        (payload) => {
+           const msgDiv = document.getElementById(`msg-${payload.new.id}`);
+           if (msgDiv) {
+               const checks = msgDiv.querySelector('.checks');
+               if (checks && payload.new.is_read) {
+                   checks.innerHTML = '✓✓';
+                   checks.classList.add('read');
+               }
+              
+               if (payload.new.is_edited && payload.new.text !== payload.old.text) {
+                   loadMessages();
+               }
+              
+               if (JSON.stringify(payload.new.reactions) !== JSON.stringify(payload.old.reactions)) {
+                   loadMessages();
+               }
+           }
+        }
+      )
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' },
+        (payload) => {
+           if (payload.old && payload.old.id) {
+               const msgDiv = document.getElementById(`msg-${payload.old.id}`);
+               if (msgDiv) msgDiv.remove();
+           }
+        }
+      )
+      .on('broadcast', { event: 'typing' }, (payload) => {
+          if (payload.payload.userId !== currentUser.id) {
+              if (payload.payload.isTyping) {
+                  chatSubstatus.textContent = 'печатает...';
+                  chatSubstatus.className = 'chat-substatus typing';
+              } else {
+                  hideTypingStatus();
+              }
+          }
+      })
+      .subscribe();
+  }
 
-  messageInput.addEventListener('input', () => {
-    if (!messageChannel) return;
-    messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: true } });
-    clearTimeout(typingTimeout);
-    typingTimeout = setTimeout(() => {
-        messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: false } });
-    }, 2000);
-  });
+  function hideTypingStatus() {
+      if (currentReceiverId && onlineUsers.has(currentReceiverId)) {
+          chatSubstatus.textContent = 'в сети';
+          chatSubstatus.className = 'chat-substatus online';
+      } else {
+          if (currentReceiverLastSeen) {
+            chatSubstatus.textContent = 'был(а) ' + formatLastSeen(currentReceiverLastSeen);
+          } else {
+            chatSubstatus.textContent = 'не в сети';
+          }
+          chatSubstatus.className = 'chat-substatus offline';
+      }
+  }
 
-  async function sendMessage() {
-    const text = messageInput.value.trim();
-    if (!text || !currentRoomId) return;
-    messageInput.value = '';
-    messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: false } });
-    clearTimeout(typingTimeout);
+  messageInput.addEventListener('input', () => {
+    if (!messageChannel) return;
+    messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: true } });
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => {
+        messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: false } });
+    }, 2000);
+  });
 
-    const insertData = {
-      room_id: currentRoomId,
-      text: text,
-      author: currentUserName,
-      uid: currentUser.id,
-      message_type: 'text',
-      is_read: false,
-      is_edited: false
-    };
+  async function sendMessage() {
+    const text = messageInput.value.trim();
+    if (!text || !currentRoomId) return;
+    messageInput.value = '';
+    messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: false } });
+    clearTimeout(typingTimeout);
 
-    if (currentReplyMessage) {
-      insertData.reply_to_id = currentReplyMessage.id;
-      insertData.reply_to_author = currentReplyMessage.author;
-      insertData.reply_to_text = currentReplyMessage.message_type === 'image' ? '📷 Фотография' : (currentReplyMessage.message_type === 'file' ? '📎 Файл' : currentReplyMessage.text);
-    }
+    const insertData = {
+      room_id: currentRoomId,
+      text: text,
+      author: currentUserName,
+      uid: currentUser.id,
+      message_type: 'text',
+      is_read: false,
+      is_edited: false
+    };
 
-    await supabase.from('messages').insert(insertData);
-    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+    if (currentReplyMessage) {
+      insertData.reply_to_id = currentReplyMessage.id;
+      insertData.reply_to_author = currentReplyMessage.author;
+      insertData.reply_to_text = currentReplyMessage.message_type === 'image' ? '📷 Фотография' : (currentReplyMessage.message_type === 'file' ? '📎 Файл' : currentReplyMessage.text);
+    }
 
-    currentReplyMessage = null;
-    document.getElementById('replyPreview').style.display = 'none';
-  }
+    await supabase.from('messages').insert(insertData);
+    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 
-  document.getElementById('sendBtn').onclick = sendMessage;
-  messageInput.onkeydown = (e) => { if (e.key === 'Enter') sendMessage(); };
+    currentReplyMessage = null;
+    document.getElementById('replyPreview').style.display = 'none';
+  }
 
-  const attachBtn = document.getElementById('attachBtn');
-  const fileInput = document.getElementById('fileInput');
-  attachBtn.onclick = () => fileInput.click();
+  document.getElementById('sendBtn').onclick = sendMessage;
+  messageInput.onkeydown = (e) => { if (e.key === 'Enter') sendMessage(); };
 
-  fileInput.onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file || !currentRoomId) return;
-    messagesEl.innerHTML += '<div class="message other" id="loadingMsg">Загрузка файла...</div>';
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-    try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-      const filePath = `${currentRoomId}/${fileName}`;
-      const { error: uploadError } = await supabase.storage.from('chat_files').upload(filePath, file);
-      if (uploadError) throw uploadError;
-      const { data: { publicUrl } } = supabase.storage.from('chat_files').getPublicUrl(filePath);
-      const isImage = file.type.startsWith('image/');
-      await supabase.from('messages').insert({
-        room_id: currentRoomId, text: publicUrl, file_name: file.name, author: currentUserName, uid: currentUser.id, message_type: isImage ? 'image' : 'file', is_read: false
-      });
-    } catch (err) {
-      alert('Ошибка загрузки: ' + err.message);
-    } finally {
-      fileInput.value = '';
-      const loading = document.getElementById('loadingMsg');
-      if (loading) loading.remove();
-    }
-  };
+  const attachBtn = document.getElementById('attachBtn');
+  const fileInput = document.getElementById('fileInput');
+  attachBtn.onclick = () => fileInput.click();
 
-  window.handleReaction = async function(msgId, emoji, event) {
-    if(event) event.stopPropagation();
-    document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
-   
-    const { error } = await supabase.rpc('toggle_reaction', { msg_id: msgId, reaction_emoji: emoji });
-    if (error) alert("Ошибка реакции: " + error.message);
-  }
+  fileInput.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file || !currentRoomId) return;
+    messagesEl.innerHTML += '<div class="message other" id="loadingMsg">Загрузка файла...</div>';
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const filePath = `${currentRoomId}/${fileName}`;
+      const { error: uploadError } = await supabase.storage.from('chat_files').upload(filePath, file);
+      if (uploadError) throw uploadError;
+      const { data: { publicUrl } } = supabase.storage.from('chat_files').getPublicUrl(filePath);
+      const isImage = file.type.startsWith('image/');
+      await supabase.from('messages').insert({
+        room_id: currentRoomId, text: publicUrl, file_name: file.name, author: currentUserName, uid: currentUser.id, message_type: isImage ? 'image' : 'file', is_read: false
+      });
+    } catch (err) {
+      alert('Ошибка загрузки: ' + err.message);
+    } finally {
+      fileInput.value = '';
+      const loading = document.getElementById('loadingMsg');
+      if (loading) loading.remove();
+    }
+  };
 
-  document.addEventListener('click', () => {
-    document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
-  });
+  window.handleReaction = async function(msgId, emoji, event) {
+    if(event) event.stopPropagation();
+    document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
+   
+    const { error } = await supabase.rpc('toggle_reaction', { msg_id: msgId, reaction_emoji: emoji });
+    if (error) alert("Ошибка реакции: " + error.message);
+  }
 
-  function renderMessage(msg) {
-    const div = document.createElement('div');
-    div.className = 'message ' + (msg.uid === currentUser.id ? 'mine' : 'other');
-    div.id = `msg-${msg.id}`;
-   
-    let timeStr = '';
-    if (msg.created_at) {
-      const date = new Date(msg.created_at);
-      timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    }
-   
-    let checksHtml = '';
-    if (msg.uid === currentUser.id) {
-        checksHtml = msg.is_read ? `<span class="checks read">✓✓</span>` : `<span class="checks">✓</span>`;
-    }
-   
-    let contentHtml = '';
-   
-    let replyHtml = '';
-    if (msg.reply_to_id && msg.reply_to_text) {
-      replyHtml = `
-        <div class="quoted-msg">
-          <span class="quoted-author">${msg.reply_to_author}</span>
-          <span>${msg.reply_to_text}</span>
-        </div>
-      `;
-    }
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
+  });
 
-    let editedMark = msg.is_edited ? ' <span style="font-size:10px; opacity:0.6;">(изм.)</span>' : '';
-    let editBtn = (msg.uid === currentUser.id && msg.message_type === 'text') ? `<span class="edit-icon" title="Редактировать">✏️</span>` : '';
-   
-    let reactBtn = `<span class="add-reaction-btn" title="Добавить реакцию">😊+</span>`;
-    let pickerHtml = `<div class="emoji-picker"><span onclick="window.handleReaction(${msg.id}, '❤️', event)">❤️</span><span onclick="window.handleReaction(${msg.id}, '👍', event)">👍</span><span onclick="window.handleReaction(${msg.id}, '😂', event)">😂</span><span onclick="window.handleReaction(${msg.id}, '😮', event)">😮</span></div>`;
-   
-    let reactionsHtml = '';
-    if (msg.reactions && Object.keys(msg.reactions).length > 0) {
-        const counts = {};
-        Object.values(msg.reactions).forEach(emoji => counts[emoji] = (counts[emoji] || 0) + 1);
-        reactionsHtml = `<div class="reactions-container">`;
-        for (const [emoji, count] of Object.entries(counts)) {
-            reactionsHtml += `<div class="reaction-badge" onclick="window.handleReaction(${msg.id}, '${emoji}', event)">${emoji} ${count}</div>`;
-        }
-        reactionsHtml += `</div>`;
-    }
-   
-    if (msg.message_type === 'image') {
-      contentHtml = `${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
-    } else if (msg.message_type === 'file') {
-      let fileName = msg.file_name || 'Файл';
-      contentHtml = `${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
-    } else {
-      contentHtml = `${replyHtml}${msg.text}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
-    }
-    div.innerHTML = contentHtml;
+  function renderMessage(msg) {
+    const div = document.createElement('div');
+    div.className = 'message ' + (msg.uid === currentUser.id ? 'mine' : 'other');
+    div.id = `msg-${msg.id}`;
+   
+    let timeStr = '';
+    if (msg.created_at) {
+      const date = new Date(msg.created_at);
+      timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    }
+   
+    let checksHtml = '';
+    if (msg.uid === currentUser.id) {
+        checksHtml = msg.is_read ? `<span class="checks read">✓✓</span>` : `<span class="checks">✓</span>`;
+    }
+   
+    let contentHtml = '';
+   
+    let replyHtml = '';
+    if (msg.reply_to_id && msg.reply_to_text) {
+      replyHtml = `
+        <div class="quoted-msg">
+          <span class="quoted-author">${msg.reply_to_author}</span>
+          <span>${msg.reply_to_text}</span>
+        </div>
+      `;
+    }
 
-    const reactEl = div.querySelector('.add-reaction-btn');
-    if (reactEl) {
-      reactEl.onclick = (e) => {
-        e.stopPropagation();
-        document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
-        const picker = div.querySelector('.emoji-picker');
-        picker.style.display = 'flex';
-      };
-    }
+    let editedMark = msg.is_edited ? ' <span style="font-size:10px; opacity:0.6;">(изм.)</span>' : '';
+    let editBtn = (msg.uid === currentUser.id && msg.message_type === 'text') ? `<span class="edit-icon" title="Редактировать">✏️</span>` : '';
+   
+    let reactBtn = `<span class="add-reaction-btn" title="Добавить реакцию">😊+</span>`;
+    let pickerHtml = `<div class="emoji-picker"><span onclick="window.handleReaction(${msg.id}, '❤️', event)">❤️</span><span onclick="window.handleReaction(${msg.id}, '👍', event)">👍</span><span onclick="window.handleReaction(${msg.id}, '😂', event)">😂</span><span onclick="window.handleReaction(${msg.id}, '😮', event)">😮</span></div>`;
+   
+    let reactionsHtml = '';
+    if (msg.reactions && Object.keys(msg.reactions).length > 0) {
+        const counts = {};
+        Object.values(msg.reactions).forEach(emoji => counts[emoji] = (counts[emoji] || 0) + 1);
+        reactionsHtml = `<div class="reactions-container">`;
+        for (const [emoji, count] of Object.entries(counts)) {
+            reactionsHtml += `<div class="reaction-badge" onclick="window.handleReaction(${msg.id}, '${emoji}', event)">${emoji} ${count}</div>`;
+        }
+        reactionsHtml += `</div>`;
+    }
+   
+    if (msg.message_type === 'image') {
+      contentHtml = `${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+    } else if (msg.message_type === 'file') {
+      let fileName = msg.file_name || 'Файл';
+      contentHtml = `${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+    } else {
+      contentHtml = `${replyHtml}${msg.text}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+    }
+    div.innerHTML = contentHtml;
 
-    let touchStartX = 0;
-    let touchStartY = 0;
+    const reactEl = div.querySelector('.add-reaction-btn');
+    if (reactEl) {
+      reactEl.onclick = (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
+        const picker = div.querySelector('.emoji-picker');
+        picker.style.display = 'flex';
+      };
+    }
 
-    div.addEventListener('touchstart', (e) => {
-      touchStartX = e.changedTouches[0].screenX;
-      touchStartY = e.changedTouches[0].screenY;
-    }, { passive: true });
+    let touchStartX = 0;
+    let touchStartY = 0;
 
-    div.addEventListener('touchend', (e) => {
-      const touchEndX = e.changedTouches[0].screenX;
-      const touchEndY = e.changedTouches[0].screenY;
-      const diffX = touchEndX - touchStartX;
-      const diffY = touchEndY - touchStartY;
+    div.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
 
-      if (Math.abs(diffX) > 60 && Math.abs(diffY) < 30) {
-        if ((msg.uid !== currentUser.id && diffX > 0) || (msg.uid === currentUser.id && diffX < 0)) {
-          triggerReply(msg);
-        }
-      }
-    }, { passive: true });
+    div.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].screenX;
+      const touchEndY = e.changedTouches[0].screenY;
+      const diffX = touchEndX - touchStartX;
+      const diffY = touchEndY - touchStartY;
 
-    div.addEventListener('dblclick', (e) => {
-        e.stopPropagation();
-        triggerReply(msg);
-    });
+      if (Math.abs(diffX) > 60 && Math.abs(diffY) < 30) {
+        if ((msg.uid !== currentUser.id && diffX > 0) || (msg.uid === currentUser.id && diffX < 0)) {
+          triggerReply(msg);
+        }
+      }
+    }, { passive: true });
 
-    function triggerReply(replyMsg) {
-      currentReplyMessage = replyMsg;
-      document.getElementById('replyPreview').style.display = 'flex';
-      document.getElementById('replyAuthor').textContent = replyMsg.author + ':';
-     
-      let previewText = replyMsg.text;
-      if (replyMsg.message_type === 'image') previewText = '📷 Фотография';
-      if (replyMsg.message_type === 'file') previewText = '📎 Файл';
-     
-      document.getElementById('replyText').textContent = previewText;
-      messageInput.focus();
-    }
+    div.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        triggerReply(msg);
+    });
 
-    if (msg.uid === currentUser.id) {
-      div.onclick = async (e) => {
-        if (e.target.classList.contains('edit-icon') || e.target.closest('.emoji-picker') || e.target.closest('.reaction-badge')) return;
+    function triggerReply(replyMsg) {
+      currentReplyMessage = replyMsg;
+      document.getElementById('replyPreview').style.display = 'flex';
+      document.getElementById('replyAuthor').textContent = replyMsg.author + ':';
+     
+      let previewText = replyMsg.text;
+      if (replyMsg.message_type === 'image') previewText = '📷 Фотография';
+      if (replyMsg.message_type === 'file') previewText = '📎 Файл';
+     
+      document.getElementById('replyText').textContent = previewText;
+      messageInput.focus();
+    }
 
-        if (confirm('Удалить это сообщение?')) {
-          const { error } = await supabase.rpc('delete_own_message', { msg_id: msg.id });
-          if (error) alert('Ошибка удаления: ' + error.message);
-          else div.remove();
-        }
-      };
-    }
+    if (msg.uid === currentUser.id) {
+      div.onclick = async (e) => {
+        if (e.target.classList.contains('edit-icon') || e.target.closest('.emoji-picker') || e.target.closest('.reaction-badge')) return;
 
-    const editEl = div.querySelector('.edit-icon');
-    if (editEl) {
-      editEl.onclick = async (e) => {
-        e.stopPropagation();
-        const newText = prompt("Редактировать сообщение:", msg.text);
-       
-        if (newText !== null && newText.trim() !== '' && newText !== msg.text) {
-          const { error } = await supabase.rpc('edit_own_message', {
-            msg_id: msg.id,
-            new_text: newText.trim()
-          });
-          if (error) alert('Ошибка редактирования: ' + error.message);
-        }
-      };
-    }
+        if (confirm('Удалить это сообщение?')) {
+          const { error } = await supabase.rpc('delete_own_message', { msg_id: msg.id });
+          if (error) alert('Ошибка удаления: ' + error.message);
+          else div.remove();
+        }
+      };
+    }
 
-    messagesEl.appendChild(div);
-  }
+    const editEl = div.querySelector('.edit-icon');
+    if (editEl) {
+      editEl.onclick = async (e) => {
+        e.stopPropagation();
+        const newText = prompt("Редактировать сообщение:", msg.text);
+       
+        if (newText !== null && newText.trim() !== '' && newText !== msg.text) {
+          const { error } = await supabase.rpc('edit_own_message', {
+            msg_id: msg.id,
+            new_text: newText.trim()
+          });
+          if (error) alert('Ошибка редактирования: ' + error.message);
+        }
+      };
+    }
 
-  async function setupNotifications() {
-    if (Notification.permission === 'default') await Notification.requestPermission();
-    if (Notification.permission !== 'granted') return;
-    try {
-      const { getToken } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js");
-      const swRegistration = await navigator.serviceWorker.register('service-worker.js');
-      const currentToken = await getToken(messaging, {
-        vapidKey: "BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8",
-        serviceWorkerRegistration: swRegistration
-      });
-      if (currentToken) {
-        const { data: existingToken } = await supabase.from('push_tokens').select('id').eq('token', currentToken).limit(1);
-        if (!existingToken || existingToken.length === 0) {
-          await supabase.from('push_tokens').insert({ user_id: currentUser.id, token: currentToken });
-        }
-      }
-    } catch (err) { console.error(err); }
-  }
+    messagesEl.appendChild(div);
+  }
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const roomIdFromUrl = urlParams.get('room');
-  const senderIdFromUrl = urlParams.get('sender');
+  async function setupNotifications() {
+    if (Notification.permission === 'default') await Notification.requestPermission();
+    if (Notification.permission !== 'granted') return;
+    try {
+      const { getToken } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js");
+      const swRegistration = await navigator.serviceWorker.register('service-worker.js');
+      const currentToken = await getToken(messaging, {
+        vapidKey: "BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8",
+        serviceWorkerRegistration: swRegistration
+      });
+      if (currentToken) {
+        const { data: existingToken } = await supabase.from('push_tokens').select('id').eq('token', currentToken).limit(1);
+        if (!existingToken || existingToken.length === 0) {
+          await supabase.from('push_tokens').insert({ user_id: currentUser.id, token: currentToken });
+        }
+      }
+    } catch (err) { console.error(err); }
+  }
 
-  if (roomIdFromUrl && senderIdFromUrl) {
-    const checkAuth = setInterval(() => {
-      if (currentUser) {
-        clearInterval(checkAuth);
-        supabase.rpc('get_contact_profile', { other_user_id: senderIdFromUrl }).then(({data}) => {
-           let name = 'Собеседник';
-           let lastSeen = null;
-           if (data && data.length > 0) {
-             name = data[0].name || data[0].email;
-             lastSeen = data[0].last_seen;
-           }
-           openChat(senderIdFromUrl, name, lastSeen);
-        });
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-    }, 500);
-  }
+  const urlParams = new URLSearchParams(window.location.search);
+  const roomIdFromUrl = urlParams.get('room');
+  const senderIdFromUrl = urlParams.get('sender');
 
-  setInterval(() => {
-    if (chatScreen.style.display !== 'none' && currentReceiverId && !onlineUsers.has(currentReceiverId)) {
-        updateOnlineUI();
-    }
-  }, 30000);
+  if (roomIdFromUrl && senderIdFromUrl) {
+    const checkAuth = setInterval(() => {
+      if (currentUser) {
+        clearInterval(checkAuth);
+        supabase.rpc('get_contact_profile', { other_user_id: senderIdFromUrl }).then(({data}) => {
+           let name = 'Собеседник';
+           let lastSeen = null;
+           if (data && data.length > 0) {
+             name = data[0].name || data[0].email;
+             lastSeen = data[0].last_seen;
+           }
+           openChat(senderIdFromUrl, name, lastSeen);
+        });
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }, 500);
+  }
 
-  // ФИКС ДЛЯ SAFARI (iOS) - запрещаем странице скроллиться
-  if (window.visualViewport) {
-    const handleResize = () => {
-      const appContainer = document.querySelector('.app-container');
-      if (appContainer && window.getComputedStyle(appContainer).display !== 'none') {
-        appContainer.style.height = window.visualViewport.height + 'px';
-      }
-    };
-    window.visualViewport.addEventListener('resize', handleResize);
-    handleResize();
-  }
+  setInterval(() => {
+    if (chatScreen.style.display !== 'none' && currentReceiverId && !onlineUsers.has(currentReceiverId)) {
+        updateOnlineUI();
+    }
+  }, 30000);
 
-  // ЗАЩИТА ОТ ПРЫЖКОВ ПРИ ФОКУСЕ
-  document.addEventListener('focusin', (e) => {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-      setTimeout(() => { window.scrollTo(0, 0); }, 50);
-      setTimeout(() => { window.scrollTo(0, 0); }, 200);
-      setTimeout(() => { window.scrollTo(0, 0); }, 400);
-    }
-  });
+  // ФИКС ДЛЯ SAFARI (iOS) - запрещаем странице скроллиться
+  if (window.visualViewport) {
+    const handleResize = () => {
+      const appContainer = document.querySelector('.app-container');
+      if (appContainer && window.getComputedStyle(appContainer).display !== 'none') {
+        appContainer.style.height = window.visualViewport.height + 'px';
+      }
+    };
+    window.visualViewport.addEventListener('resize', handleResize);
+    handleResize();
+  }
+
+  // ЗАЩИТА ОТ ПРЫЖКОВ ПРИ ФОКУСЕ
+  document.addEventListener('focusin', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+      setTimeout(() => { window.scrollTo(0, 0); }, 50);
+      setTimeout(() => { window.scrollTo(0, 0); }, 200);
+      setTimeout(() => { window.scrollTo(0, 0); }, 400);
+    }
+  });
 </script>
 
 <script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
-  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
+  }
 </script>
 
 </body>
