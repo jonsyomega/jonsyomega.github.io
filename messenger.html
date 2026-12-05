@@ -208,9 +208,12 @@
 
 <div class="app-container" id="appContainer">
   <div class="app-header" id="appHeader">
-    <span class="email" id="userEmail"></span>
+  <span class="email" id="userEmail"></span>
+  <div style="display: flex; gap: 10px;">
+    <button id="newGroupBtn" style="border-color: #22c55e; color: #22c55e;">+ Группа</button>
     <button id="logoutBtn">Выйти</button>
   </div>
+</div>
 
   <div class="contacts-screen" id="contactsScreen">
     <div class="search-box">
@@ -252,6 +255,24 @@
           <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
         </svg>
       </button>
+    </div>
+  </div>
+</div>
+
+ <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ГРУППЫ -->
+<div id="groupModal" style="display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.8); z-index: 100; flex-direction: column; justify-content: center; align-items: center; padding: 20px;">
+  <div style="background: #161a22; width: 100%; max-width: 400px; border-radius: 16px; padding: 20px; border: 1px solid #262b36;">
+    <h2 style="margin-bottom: 15px; font-size: 20px;">Новая группа</h2>
+    <input id="groupNameInput" type="text" placeholder="Название группы" style="width: 100%; padding: 12px; margin-bottom: 15px; background: #0f1115; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
+   
+    <p style="font-size: 14px; color: #8a8f98; margin-bottom: 10px;">Выберите участников:</p>
+    <div id="groupUsersList" style="max-height: 200px; overflow-y: auto; margin-bottom: 20px;">
+      <!-- Сюда будут загружаться контакты с чекбоксами -->
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+      <button id="cancelGroupBtn" style="flex: 1; padding: 12px; background: transparent; border: 1px solid #262b36; border-radius: 10px; color: #fff; cursor: pointer;">Отмена</button>
+      <button id="createGroupBtn" style="flex: 1; padding: 12px; background: #22c55e; border: none; border-radius: 10px; color: #000; font-weight: bold; cursor: pointer;">Создать</button>
     </div>
   </div>
 </div>
@@ -810,6 +831,87 @@
     if (chatScreen.style.display !== 'none' && currentReceiverId && !onlineUsers.has(currentReceiverId)) updateOnlineUI();
   }, 30000);
 
+// --- ЛОГИКА СОЗДАНИЯ ГРУПП ---
+const groupModal = document.getElementById('groupModal');
+const groupUsersList = document.getElementById('groupUsersList');
+
+document.getElementById('newGroupBtn').onclick = async () => {
+  groupModal.style.display = 'flex';
+  groupUsersList.innerHTML = '<p style="color: #8a8f98;">Загрузка контактов...</p>';
+ 
+  // Берем всех пользователей из базы (кроме себя)
+  const { data: profiles, error } = await supabase.from('profiles').select('*').neq('id', currentUser.id);
+ 
+  if (error || !profiles || profiles.length === 0) {
+      groupUsersList.innerHTML = '<p style="color: #8a8f98;">У вас пока нет других контактов в базе.</p>';
+      return;
+  }
+
+  groupUsersList.innerHTML = '';
+  profiles.forEach(user => {
+      const label = document.createElement('label');
+      label.style.display = 'flex';
+      label.style.alignItems = 'center';
+      label.style.gap = '10px';
+      label.style.padding = '10px';
+      label.style.cursor = 'pointer';
+      label.style.borderBottom = '1px solid #262b36';
+     
+      label.innerHTML = `
+          <input type="checkbox" value="${user.id}" style="width: 18px; height: 18px; accent-color: #22c55e;">
+          <span style="font-size: 15px;">${user.name || user.email}</span>
+      `;
+      groupUsersList.appendChild(label);
+  });
+};
+
+document.getElementById('cancelGroupBtn').onclick = () => {
+  groupModal.style.display = 'none';
+  document.getElementById('groupNameInput').value = '';
+};
+
+document.getElementById('createGroupBtn').onclick = async () => {
+  const groupName = document.getElementById('groupNameInput').value.trim();
+  const checkboxes = groupUsersList.querySelectorAll('input[type="checkbox"]:checked');
+  const memberIds = Array.from(checkboxes).map(cb => cb.value);
+
+  if (!groupName) { alert('Введите название группы!'); return; }
+  if (memberIds.length === 0) { alert('Выберите хотя бы одного участника!'); return; }
+
+  document.getElementById('createGroupBtn').textContent = 'Создание...';
+
+  try {
+      // 1. Создаем группу
+      const { data: group, error: groupError } = await supabase.from('groups').insert({
+          name: groupName,
+          created_by: currentUser.id
+      }).select().single();
+
+      if (groupError) throw groupError;
+
+      // 2. Добавляем участников (включая себя)
+      const allMembers = [currentUser.id, ...memberIds].map(uid => ({
+          group_id: group.id,
+          user_id: uid
+      }));
+
+      const { error: membersError } = await supabase.from('group_members').insert(allMembers);
+      if (membersError) throw membersError;
+
+      // 3. Закрываем окно и обновляем список
+      groupModal.style.display = 'none';
+      document.getElementById('groupNameInput').value = '';
+      document.getElementById('createGroupBtn').textContent = 'Создать';
+     
+      // Перезагружаем список чатов, чтобы группа появилась (логику отображения добавим в следующей части)
+      loadRecentChats();
+     
+  } catch (err) {
+      alert('Ошибка создания группы: ' + err.message);
+      document.getElementById('createGroupBtn').textContent = 'Создать';
+  }
+};
+ 
   if (window.visualViewport) {
     const vv = window.visualViewport;
     const app = document.querySelector('.app-container');
