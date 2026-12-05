@@ -167,26 +167,29 @@
   }
   .chat-input input[type="text"]:focus { outline: none; border-color: #444; }
  
-  /* КНОПКА ОТПРАВКИ (ЖЕСТКИЕ РАЗМЕРЫ) */
-  .chat-input button {
-    -webkit-appearance: none; appearance: none;
-    height: 42px; width: 42px; min-width: 42px; max-width: 42px; /* Жестко фиксируем ширину */
-    padding: 0; margin: 0;
-    background: #ff7a00; border: none; border-radius: 50%;
-    color: #000; cursor: pointer; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    transition: opacity 0.2s; outline: none;
-  }
-  .chat-input button:hover { opacity: 0.8; }
- 
-  .attach-btn {
-    background: #ff7a00; border: none; font-size: 18px; cursor: pointer; color: #000;
-    width: 42px; height: 42px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0; transition: opacity 0.2s;
-    -webkit-appearance: none; appearance: none; padding: 0; margin: 0;
-  }
-  .attach-btn:hover { opacity: 0.8; }
+ /* КНОПКА ОТПРАВКИ (ЖЕСТКИЕ РАЗМЕРЫ) */
+.chat-input button {
+  -webkit-appearance: none !important; appearance: none !important;
+  height: 42px !important; width: 42px !important; min-width: 42px !important; max-width: 42px !important;
+  padding: 0 !important; margin: 0 !important;
+  background: #ff7a00 !important; border: none !important; border-radius: 50% !important;
+  color: #000 !important; cursor: pointer; flex-shrink: 0;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  outline: none;
+}
+
+.attach-btn {
+  background: #ff7a00 !important; border: none !important; font-size: 18px; cursor: pointer; color: #000 !important;
+  width: 42px !important; height: 42px !important; min-width: 42px !important; max-width: 42px !important;
+  border-radius: 50% !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  flex-shrink: 0;
+  -webkit-appearance: none !important; appearance: none !important; padding: 0 !important; margin: 0 !important;
+}
+
+.chat-input button svg {
+  width: 18px !important; height: 18px !important; display: block !important;
+}
 
   /* Иконка самолетика */
   .chat-input button svg {
@@ -250,11 +253,10 @@
      
       <!-- В SVG добавлены жесткие размеры width="20" height="20" -->
       <button id="sendBtn" title="Отправить">
-        <svg width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="22" y1="2" x2="11" y2="13"></line>
-          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-        </svg>
-      </button>
+  <svg viewBox="0 0 24 24" fill="currentColor" style="margin-left: -2px;">
+    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+  </svg>
+</button>
     </div>
   </div>
 </div>
@@ -881,30 +883,33 @@ document.getElementById('createGroupBtn').onclick = async () => {
   document.getElementById('createGroupBtn').textContent = 'Создание...';
 
   try {
-      // 1. Создаем группу
-      const { data: group, error: groupError } = await supabase.from('groups').insert({
+      // Генерируем ID группы прямо в браузере
+      const groupId = crypto.randomUUID();
+
+      // 1. Создаем группу (без .select(), чтобы не сработало ограничение чтения)
+      const { error: groupError } = await supabase.from('groups').insert({
+          id: groupId,
           name: groupName,
           created_by: currentUser.id
-      }).select().single();
+      });
 
       if (groupError) throw groupError;
 
-      // 2. Добавляем участников (включая себя)
+      // 2. Добавляем участников
       const allMembers = [currentUser.id, ...memberIds].map(uid => ({
-          group_id: group.id,
+          group_id: groupId,
           user_id: uid
       }));
 
       const { error: membersError } = await supabase.from('group_members').insert(allMembers);
       if (membersError) throw membersError;
 
-      // 3. Закрываем окно и обновляем список
+      // 3. Закрываем окно
       groupModal.style.display = 'none';
       document.getElementById('groupNameInput').value = '';
       document.getElementById('createGroupBtn').textContent = 'Создать';
      
-      // Перезагружаем список чатов, чтобы группа появилась (логику отображения добавим в следующей части)
-      loadRecentChats();
+      alert('Группа успешно создана!');
      
   } catch (err) {
       alert('Ошибка создания группы: ' + err.message);
