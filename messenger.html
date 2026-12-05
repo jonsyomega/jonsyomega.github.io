@@ -483,24 +483,57 @@
   };
 
   async function loadRecentChats() {
-    if (isLoadingChats) return;
-    isLoadingChats = true;
-    contactsList.innerHTML = '<p style="color:#8a8f98; font-size:14px;">Загрузка...</p>';
-    try {
-      const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
-      if (error) throw error;
-      const unreadCounts = {};
-      messages.forEach(msg => {
-        if (msg.uid !== currentUser.id && !msg.is_read) unreadCounts[msg.room_id] = (unreadCounts[msg.room_id] || 0) + 1;
-      });
-      const uniqueRooms = [...new Set(messages.map(m => m.room_id))];
-      const fragment = document.createDocumentFragment();
-      if (uniqueRooms.length === 0) {
-        const p = document.createElement('p');
-        p.style.color = '#8a8f98'; p.style.fontSize = '14px';
-        p.textContent = 'У вас пока нет переписок. Найдите собеседника по Email выше.';
-        fragment.appendChild(p);
-      } else {
+  if (isLoadingChats) return;
+  isLoadingChats = true;
+  contactsList.innerHTML = '<p style="color:#8a8f98; font-size:14px;">Загрузка...</p>';
+ 
+  try {
+    // ЗАГРУЖАЕМ ГРУППЫ
+    const { data: myGroups } = await supabase
+      .from('group_members')
+      .select('groups(id, name)')
+      .eq('user_id', currentUser.id);
+
+    const fragment = document.createDocumentFragment();
+
+    // Выводим группы первыми
+    if (myGroups && myGroups.length > 0) {
+        myGroups.forEach(g => {
+            if (!g.groups) return; // Защита от пустых данных
+            const div = document.createElement('div');
+            div.className = 'contact-item';
+            div.innerHTML = `
+              <div class="avatar-wrapper">
+                <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
+              </div>
+              <div class="contact-info">
+                <div class="contact-name">${g.groups.name}</div>
+              </div>
+            `;
+            // Пока группа не кликабельна для чата, но видна в списке
+            div.onclick = () => alert('Отправка сообщений в группы появится на следующем шаге!');
+            fragment.appendChild(div);
+        });
+    }
+
+    // ЗАГРУЖАЕМ ЛИЧНЫЕ ДИАЛОГИ
+    const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
+    if (error) throw error;
+
+    const unreadCounts = {};
+    messages.forEach(msg => {
+      if (msg.uid !== currentUser.id && !msg.is_read) unreadCounts[msg.room_id] = (unreadCounts[msg.room_id] || 0) + 1;
+    });
+
+    const uniqueRooms = [...new Set(messages.map(m => m.room_id))];
+   
+    if (uniqueRooms.length === 0 && (!myGroups || myGroups.length === 0)) {
+      const p = document.createElement('p');
+      p.style.color = '#8a8f98'; p.style.fontSize = '14px';
+      p.textContent = 'У вас пока нет переписок. Найдите собеседника по Email выше.';
+      fragment.appendChild(p);
+    } else {
+      // ... ТУТ ИДЕТ СТАРЫЙ КОД ЦИКЛА FOR (оставь его без изменений) ...
         for (const room of uniqueRooms) {
           const otherUserId = room.split('_').find(id => id !== currentUser.id);
           let displayName = 'Собеседник', initial = '?', lastSeen = null;
