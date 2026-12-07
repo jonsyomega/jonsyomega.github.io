@@ -509,7 +509,7 @@
                 <div class="contact-name">${g.name}</div>
               </div>
             `;
-            div.onclick = () => alert('Чат группы в разработке!');
+            div.onclick = () => openChat(g.id, '👥 ' + g.name, 'group');
             fragment.appendChild(div);
         });
     }
@@ -608,9 +608,6 @@
 
   await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 }
-
-
-div.onclick = () => openChat(g.id, '👥 ' + g.name, 'group');
 
   document.getElementById('backBtn').onclick = () => {
     if (messageChannel) supabase.removeChannel(messageChannel);
