@@ -9,6 +9,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
  
+  /* ЖЕСТКАЯ ФИКСАЦИЯ ЭКРАНА */
   html, body {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
@@ -152,7 +153,7 @@
   .emoji-picker span { cursor: pointer; font-size: 20px; margin: 0 4px; transition: transform 0.1s; display: inline-block; }
   .emoji-picker span:hover { transform: scale(1.3); }
 
-  /* Поле ввода - ПРИБИТО К НИЗУ */
+  /* Поле ввода */
   .chat-input {
     position: absolute; bottom: 0; left: 0; right: 0;
     display: flex; gap: 8px; padding: 8px 12px;
@@ -167,33 +168,28 @@
   }
   .chat-input input[type="text"]:focus { outline: none; border-color: #444; }
  
- /* КНОПКА ОТПРАВКИ (ЖЕСТКИЕ РАЗМЕРЫ) */
-.chat-input button {
-  -webkit-appearance: none !important; appearance: none !important;
-  height: 42px !important; width: 42px !important; min-width: 42px !important; max-width: 42px !important;
-  padding: 0 !important; margin: 0 !important;
-  background: #ff7a00 !important; border: none !important; border-radius: 50% !important;
-  color: #000 !important; cursor: pointer; flex-shrink: 0;
-  display: flex !important; align-items: center !important; justify-content: center !important;
-  outline: none;
-}
+  /* КНОПКА ОТПРАВКИ (С ЖЕЛТЫМ КОНВЕРТОМ) */
+  .chat-input button {
+    -webkit-appearance: none !important; appearance: none !important;
+    height: 42px !important; width: 42px !important; min-width: 42px !important; max-width: 42px !important;
+    padding: 0 !important; margin: 0 !important;
+    background: #ff7a00 !important; border: none !important; border-radius: 50% !important;
+    color: #000 !important; cursor: pointer; flex-shrink: 0;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    outline: none;
+  }
+ 
+  .attach-btn {
+    background: #ff7a00 !important; border: none !important; font-size: 18px; cursor: pointer; color: #000 !important;
+    width: 42px !important; height: 42px !important; min-width: 42px !important; max-width: 42px !important;
+    border-radius: 50% !important;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+    flex-shrink: 0;
+    -webkit-appearance: none !important; appearance: none !important; padding: 0 !important; margin: 0 !important;
+  }
 
-.attach-btn {
-  background: #ff7a00 !important; border: none !important; font-size: 18px; cursor: pointer; color: #000 !important;
-  width: 42px !important; height: 42px !important; min-width: 42px !important; max-width: 42px !important;
-  border-radius: 50% !important;
-  display: flex !important; align-items: center !important; justify-content: center !important;
-  flex-shrink: 0;
-  -webkit-appearance: none !important; appearance: none !important; padding: 0 !important; margin: 0 !important;
-}
-
-.chat-input button svg {
-  width: 18px !important; height: 18px !important; display: block !important;
-}
-
-  /* Иконка самолетика */
   .chat-input button svg {
-    width: 20px; height: 20px; display: block; stroke: #000; fill: none;
+    width: 22px !important; height: 22px !important; display: block !important;
   }
 </style>
 </head>
@@ -211,12 +207,12 @@
 
 <div class="app-container" id="appContainer">
   <div class="app-header" id="appHeader">
-  <span class="email" id="userEmail"></span>
-  <div style="display: flex; gap: 10px;">
-    <button id="newGroupBtn" style="border-color: #22c55e; color: #22c55e;">+ Группа</button>
-    <button id="logoutBtn">Выйти</button>
+    <span class="email" id="userEmail"></span>
+    <div style="display: flex; gap: 10px;">
+      <button id="newGroupBtn" style="border-color: #22c55e; color: #22c55e;">+ Группа</button>
+      <button id="logoutBtn">Выйти</button>
+    </div>
   </div>
-</div>
 
   <div class="contacts-screen" id="contactsScreen">
     <div class="search-box">
@@ -234,6 +230,7 @@
         <span class="chat-title" id="chatTitle">Имя</span>
         <span class="chat-substatus" id="chatSubstatus">в сети</span>
       </div>
+      <button id="deleteGroupBtn" style="display: none; background: transparent; border: none; color: #ff3b30; font-size: 20px; cursor: pointer; margin-left: auto;">🗑</button>
     </div>
     <div class="messages" id="messages"></div>
    
@@ -251,32 +248,31 @@
      
       <input id="messageInput" type="text" placeholder="Написать сообщение...">
      
-      <!-- В SVG добавлены жесткие размеры width="20" height="20" -->
+      <!-- ЖЕЛТЫЙ КОНВЕРТИК -->
       <button id="sendBtn" title="Отправить">
-  <svg viewBox="0 0 24 24" fill="currentColor" style="margin-left: -2px;">
-    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-  </svg>
-</button>
+        <svg viewBox="0 0 24 24" fill="#FFD700" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"></path>
+        </svg>
+      </button>
     </div>
   </div>
-</div>
 
- <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ГРУППЫ -->
-<div id="groupModal" style="display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.8); z-index: 100; flex-direction: column; justify-content: center; align-items: center; padding: 20px;">
-  <div style="background: #161a22; width: 100%; max-width: 400px; border-radius: 16px; padding: 20px; border: 1px solid #262b36;">
-    <h2 style="margin-bottom: 15px; font-size: 20px;">Новая группа</h2>
-    <input id="groupNameInput" type="text" placeholder="Название группы" style="width: 100%; padding: 12px; margin-bottom: 15px; background: #0f1115; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
-   
-    <p style="font-size: 14px; color: #8a8f98; margin-bottom: 10px;">Выберите участников:</p>
-    <div id="groupUsersList" style="max-height: 200px; overflow-y: auto; margin-bottom: 20px;">
-      <!-- Сюда будут загружаться контакты с чекбоксами -->
-    </div>
+  <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ГРУППЫ -->
+  <div id="groupModal" style="display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.8); z-index: 100; flex-direction: column; justify-content: center; align-items: center; padding: 20px;">
+    <div style="background: #161a22; width: 100%; max-width: 400px; border-radius: 16px; padding: 20px; border: 1px solid #262b36;">
+      <h2 style="margin-bottom: 15px; font-size: 20px;">Новая группа</h2>
+      <input id="groupNameInput" type="text" placeholder="Название группы" style="width: 100%; padding: 12px; margin-bottom: 15px; background: #0f1115; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
+     
+      <p style="font-size: 14px; color: #8a8f98; margin-bottom: 10px;">Выберите участников:</p>
+      <div id="groupUsersList" style="max-height: 200px; overflow-y: auto; margin-bottom: 20px;"></div>
 
-    <div style="display: flex; gap: 10px;">
-      <button id="cancelGroupBtn" style="flex: 1; padding: 12px; background: transparent; border: 1px solid #262b36; border-radius: 10px; color: #fff; cursor: pointer;">Отмена</button>
-      <button id="createGroupBtn" style="flex: 1; padding: 12px; background: #22c55e; border: none; border-radius: 10px; color: #000; font-weight: bold; cursor: pointer;">Создать</button>
+      <div style="display: flex; gap: 10px;">
+        <button id="cancelGroupBtn" style="flex: 1; padding: 12px; background: transparent; border: 1px solid #262b36; border-radius: 10px; color: #fff; cursor: pointer;">Отмена</button>
+        <button id="createGroupBtn" style="flex: 1; padding: 12px; background: #22c55e; border: none; border-radius: 10px; color: #000; font-weight: bold; cursor: pointer;">Создать</button>
+      </div>
     </div>
   </div>
+
 </div>
 
 <script type="module">
@@ -287,6 +283,7 @@
  
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { realtime: { transport: WebSocket } });
 
+  // АУДИО
   let audioCtx = null;
   function initAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -446,7 +443,7 @@
         if (dot) dot.style.display = onlineUsers.has(userId) ? 'block' : 'none';
       });
     }
-    if (chatScreen.style.display !== 'none' && currentReceiverId) {
+    if (chatScreen.style.display !== 'none' && currentReceiverId && currentReceiverLastSeen !== 'group') {
       if (chatSubstatus.classList.contains('typing')) return;
       if (onlineUsers.has(currentReceiverId)) {
         chatSubstatus.textContent = 'в сети';
@@ -482,132 +479,131 @@
     openChat(user.id, user.name || user.email, user.last_seen);
   };
 
- async function loadRecentChats() {
-  if (isLoadingChats) return;
-  isLoadingChats = true;
-  contactsList.innerHTML = '<p style="color:#8a8f98; font-size:14px;">Загрузка...</p>';
- 
-  try {
-    const fragment = document.createDocumentFragment();
-
-    // 1. ЗАГРУЖАЕМ ГРУППЫ
-    const { data: allGroups } = await supabase.from('groups').select('*');
-    const { data: myMemberships } = await supabase.from('group_members').select('group_id').eq('user_id', currentUser.id);
+  async function loadRecentChats() {
+    if (isLoadingChats) return;
+    isLoadingChats = true;
+    contactsList.innerHTML = '<p style="color:#8a8f98; font-size:14px;">Загрузка...</p>';
    
-    if (allGroups && myMemberships) {
-        const myGroupIds = myMemberships.map(m => m.group_id);
-        const myGroups = allGroups.filter(g => myGroupIds.includes(g.id));
+    try {
+      const fragment = document.createDocumentFragment();
 
-        myGroups.forEach(g => {
+      // ГРУППЫ
+      const { data: allGroups } = await supabase.from('groups').select('*');
+      const { data: myMemberships } = await supabase.from('group_members').select('group_id').eq('user_id', currentUser.id);
+     
+      if (allGroups && myMemberships) {
+          const myGroupIds = myMemberships.map(m => m.group_id);
+          const myGroups = allGroups.filter(g => myGroupIds.includes(g.id));
+
+          myGroups.forEach(g => {
+              const div = document.createElement('div');
+              div.className = 'contact-item';
+              div.innerHTML = `
+                <div class="avatar-wrapper">
+                  <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
+                </div>
+                <div class="contact-info">
+                  <div class="contact-name">${g.name}</div>
+                </div>
+              `;
+              div.onclick = () => openChat(g.id, '👥 ' + g.name, 'group');
+              fragment.appendChild(div);
+          });
+      }
+
+      // ЛИЧНЫЕ СООБЩЕНИЯ
+      const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
+     
+      if (!error && messages) {
+          const unreadCounts = {};
+          messages.forEach(msg => {
+            if (msg.uid !== currentUser.id && !msg.is_read) unreadCounts[msg.room_id] = (unreadCounts[msg.room_id] || 0) + 1;
+          });
+
+          const uniqueRooms = [...new Set(messages.map(m => m.room_id))];
+         
+          for (const room of uniqueRooms) {
+            const otherUserId = room.split('_').find(id => id !== currentUser.id);
+            if (!otherUserId) continue;
+           
+            let displayName = 'Собеседник', initial = '?', lastSeen = null;
+           
+            const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: otherUserId });
+            if (profileData && profileData.length > 0) {
+              displayName = profileData[0].name || profileData[0].email;
+              initial = displayName.charAt(0).toUpperCase();
+              lastSeen = profileData[0].last_seen;
+            }
+
+            const unreadCount = unreadCounts[room] || 0;
+            const isOnline = onlineUsers.has(otherUserId);
+           
             const div = document.createElement('div');
-            div.className = 'contact-item';
+            div.className = 'contact-item'; div.dataset.id = otherUserId;
             div.innerHTML = `
               <div class="avatar-wrapper">
-                <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
+                <div class="contact-avatar">${initial}</div>
+                <div class="online-dot" style="display: ${isOnline ? 'block' : 'none'}"></div>
               </div>
-              <div class="contact-info">
-                <div class="contact-name">${g.name}</div>
-              </div>
+              <div class="contact-info"><div class="contact-name">${displayName}</div></div>
+              ${unreadCount > 0 ? `<div class="unread-badge">${unreadCount}</div>` : ''}
             `;
-            div.onclick = () => openChat(g.id, '👥 ' + g.name, 'group');
+            div.onclick = () => openChat(otherUserId, displayName, lastSeen);
             fragment.appendChild(div);
-        });
-    }
-
-    // 2. ЗАГРУЖАЕМ ЛИЧНЫЕ ДИАЛОГИ
-    const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
-   
-    if (!error && messages) {
-        const unreadCounts = {};
-        messages.forEach(msg => {
-          if (msg.uid !== currentUser.id && !msg.is_read) unreadCounts[msg.room_id] = (unreadCounts[msg.room_id] || 0) + 1;
-        });
-
-        const uniqueRooms = [...new Set(messages.map(m => m.room_id))];
-       
-        for (const room of uniqueRooms) {
-          const otherUserId = room.split('_').find(id => id !== currentUser.id);
-          let displayName = 'Собеседник', initial = '?', lastSeen = null;
-         
-          const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: otherUserId });
-          if (profileData && profileData.length > 0) {
-            displayName = profileData[0].name || profileData[0].email;
-            initial = displayName.charAt(0).toUpperCase();
-            lastSeen = profileData[0].last_seen;
           }
+      }
 
-          const unreadCount = unreadCounts[room] || 0;
-          const isOnline = onlineUsers.has(otherUserId);
-         
-          const div = document.createElement('div');
-          div.className = 'contact-item'; div.dataset.id = otherUserId;
-          div.innerHTML = `
-            <div class="avatar-wrapper">
-              <div class="contact-avatar">${initial}</div>
-              <div class="online-dot" style="display: ${isOnline ? 'block' : 'none'}"></div>
-            </div>
-            <div class="contact-info"><div class="contact-name">${displayName}</div></div>
-            ${unreadCount > 0 ? `<div class="unread-badge">${unreadCount}</div>` : ''}
-          `;
-          div.onclick = () => openChat(otherUserId, displayName, lastSeen);
-          fragment.appendChild(div);
-        }
+      if (fragment.childNodes.length === 0) {
+        const p = document.createElement('p');
+        p.style.color = '#8a8f98'; p.style.fontSize = '14px';
+        p.textContent = 'У вас пока нет переписок.';
+        fragment.appendChild(p);
+      }
+
+      contactsList.innerHTML = '';
+      contactsList.appendChild(fragment);
+
+    } catch (err) {
+      console.error(err);
+      contactsList.innerHTML = '<p style="color:red;">Ошибка загрузки списка</p>';
+    } finally {
+      isLoadingChats = false;
     }
-
-    if (fragment.childNodes.length === 0) {
-      const p = document.createElement('p');
-      p.style.color = '#8a8f98'; p.style.fontSize = '14px';
-      p.textContent = 'У вас пока нет переписок.';
-      fragment.appendChild(p);
-    }
-
-    contactsList.innerHTML = '';
-    contactsList.appendChild(fragment);
-
-  } catch (err) {
-    console.error(err);
-    contactsList.innerHTML = '<p style="color:red;">Ошибка загрузки списка</p>';
-  } finally {
-    isLoadingChats = false;
   }
-}
 
   async function openChat(receiverId, receiverName, lastSeen = null) {
-  // receiverId в нашем случае — это либо ID пользователя (для лички), либо ID группы.
-  currentRoomId = receiverId;
- 
-  chatTitle.textContent = receiverName;
-  currentReceiverId = receiverId;
-  currentReceiverLastSeen = lastSeen;
- 
-  chatSubstatus.classList.remove('typing');
+    currentRoomId = receiverId;
+    chatTitle.textContent = receiverName;
+    currentReceiverId = receiverId;
+    currentReceiverLastSeen = lastSeen;
+   
+    chatSubstatus.classList.remove('typing');
 
-  // Если это группа, скрываем статус "был в сети", если личка — показываем
-  if (lastSeen === 'group') {
-      chatSubstatus.style.display = 'none';
-  } else {
-      chatSubstatus.style.display = 'block';
-      updateOnlineUI();
+    if (lastSeen === 'group') {
+        chatSubstatus.style.display = 'none';
+        document.getElementById('deleteGroupBtn').style.display = 'block';
+    } else {
+        chatSubstatus.style.display = 'block';
+        document.getElementById('deleteGroupBtn').style.display = 'none';
+        updateOnlineUI();
+    }
+   
+    contactsScreen.style.display = 'none';
+    appHeader.style.display = 'none';
+    chatScreen.style.display = 'flex';
+    messagesEl.innerHTML = '';
+   loadMessages();
+    markMessagesAsRead();
+
+    if (lastSeen !== 'group') {
+        try {
+          const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
+          if (data && data.length > 0) { currentReceiverLastSeen = data[0].last_seen; updateOnlineUI(); }
+        } catch (err) { console.log("Ошибка загрузки времени:", err); }
+    }
+
+    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
   }
- 
-  contactsScreen.style.display = 'none';
-  appHeader.style.display = 'none';
-  chatScreen.style.display = 'flex';
-  messagesEl.innerHTML = '';
- 
-  loadMessages();
-  markMessagesAsRead();
-
-  // Запрашиваем профиль только для личных чатов
-  if (lastSeen !== 'group') {
-      try {
-        const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
-        if (data && data.length > 0) { currentReceiverLastSeen = data[0].last_seen; updateOnlineUI(); }
-      } catch (err) { console.log("Ошибка загрузки времени:", err); }
-  }
-
-  await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
-}
 
   document.getElementById('backBtn').onclick = () => {
     if (messageChannel) supabase.removeChannel(messageChannel);
@@ -616,6 +612,19 @@
     contactsScreen.style.display = 'block';
     currentRoomId = null; currentReceiverId = null;
     loadRecentChats();
+  };
+
+  document.getElementById('deleteGroupBtn').onclick = async () => {
+    if (confirm('Вы уверены, что хотите удалить эту группу?')) {
+      const { error } = await supabase.rpc('delete_group', { gid: currentReceiverId });
+     
+      if (error) {
+        alert('Ошибка удаления: ' + error.message);
+      } else {
+        alert('Группа успешно удалена');
+        document.getElementById('backBtn').click();
+      }
+    }
   };
 
   document.getElementById('cancelReplyBtn').onclick = () => {
@@ -681,7 +690,9 @@
   }
 
   function hideTypingStatus() {
-      if (currentReceiverId && onlineUsers.has(currentReceiverId)) {
+      if (currentReceiverLastSeen === 'group') {
+          chatSubstatus.style.display = 'none';
+      } else if (currentReceiverId && onlineUsers.has(currentReceiverId)) {
           chatSubstatus.textContent = 'в сети'; chatSubstatus.className = 'chat-substatus online';
       } else {
           chatSubstatus.textContent = currentReceiverLastSeen ? 'был(а) ' + formatLastSeen(currentReceiverLastSeen) : 'не в сети';
@@ -890,82 +901,82 @@
   }
 
   setInterval(() => {
-    if (chatScreen.style.display !== 'none' && currentReceiverId && !onlineUsers.has(currentReceiverId)) updateOnlineUI();
+    if (chatScreen.style.display !== 'none' && currentReceiverId && !onlineUsers.has(currentReceiverId) && currentReceiverLastSeen !== 'group') {
+        updateOnlineUI();
+    }
   }, 30000);
 
-// --- ЛОГИКА СОЗДАНИЯ ГРУПП ---
-const groupModal = document.getElementById('groupModal');
-const groupUsersList = document.getElementById('groupUsersList');
+  // --- ЛОГИКА СОЗДАНИЯ ГРУПП ---
+  const groupModal = document.getElementById('groupModal');
+  const groupUsersList = document.getElementById('groupUsersList');
 
-document.getElementById('newGroupBtn').onclick = async () => {
-  groupModal.style.display = 'flex';
-  groupUsersList.innerHTML = '<p style="color: #8a8f98;">Загрузка контактов...</p>';
- 
-  // Берем всех пользователей из базы (кроме себя)
-  const { data: profiles, error } = await supabase.from('profiles').select('*').neq('id', currentUser.id);
- 
-  if (error || !profiles || profiles.length === 0) {
-      groupUsersList.innerHTML = '<p style="color: #8a8f98;">У вас пока нет других контактов в базе.</p>';
-      return;
-  }
+  document.getElementById('newGroupBtn').onclick = async () => {
+    groupModal.style.display = 'flex';
+    groupUsersList.innerHTML = '<p style="color: #8a8f98;">Загрузка контактов...</p>';
+   
+    const { data: profiles, error } = await supabase.from('profiles').select('*').neq('id', currentUser.id);
+   
+    if (error || !profiles || profiles.length === 0) {
+        groupUsersList.innerHTML = '<p style="color: #8a8f98;">У вас пока нет других контактов в базе.</p>';
+        return;
+    }
 
-  groupUsersList.innerHTML = '';
-  profiles.forEach(user => {
-      const label = document.createElement('label');
-      label.style.display = 'flex';
-      label.style.alignItems = 'center';
-      label.style.gap = '10px';
-      label.style.padding = '10px';
-      label.style.cursor = 'pointer';
-      label.style.borderBottom = '1px solid #262b36';
-     
-      label.innerHTML = `
-          <input type="checkbox" value="${user.id}" style="width: 18px; height: 18px; accent-color: #22c55e;">
-          <span style="font-size: 15px;">${user.name || user.email}</span>
-      `;
-      groupUsersList.appendChild(label);
-  });
-};
+    groupUsersList.innerHTML = '';
+    profiles.forEach(user => {
+        const label = document.createElement('label');
+        label.style.display = 'flex';
+        label.style.alignItems = 'center';
+        label.style.gap = '10px';
+        label.style.padding = '10px';
+        label.style.cursor = 'pointer';
+        label.style.borderBottom = '1px solid #262b36';
+       
+        label.innerHTML = `
+            <input type="checkbox" value="${user.id}" style="width: 18px; height: 18px; accent-color: #22c55e;">
+            <span style="font-size: 15px;">${user.name || user.email}</span>
+        `;
+        groupUsersList.appendChild(label);
+    });
+  };
 
-document.getElementById('cancelGroupBtn').onclick = () => {
-  groupModal.style.display = 'none';
-  document.getElementById('groupNameInput').value = '';
-};
+  document.getElementById('cancelGroupBtn').onclick = () => {
+    groupModal.style.display = 'none';
+    document.getElementById('groupNameInput').value = '';
+  };
 
-document.getElementById('createGroupBtn').onclick = async () => {
-  const groupName = document.getElementById('groupNameInput').value.trim();
-  const checkboxes = groupUsersList.querySelectorAll('input[type="checkbox"]:checked');
-  const memberIds = Array.from(checkboxes).map(cb => cb.value);
+  document.getElementById('createGroupBtn').onclick = async () => {
+    const groupName = document.getElementById('groupNameInput').value.trim();
+    const checkboxes = groupUsersList.querySelectorAll('input[type="checkbox"]:checked');
+    const memberIds = Array.from(checkboxes).map(cb => cb.value);
 
-  if (!groupName) { alert('Введите название группы!'); return; }
-  if (memberIds.length === 0) { alert('Выберите хотя бы одного участника!'); return; }
+    if (!groupName) { alert('Введите название группы!'); return; }
+    if (memberIds.length === 0) { alert('Выберите хотя бы одного участника!'); return; }
 
-  document.getElementById('createGroupBtn').textContent = 'Создание...';
+    document.getElementById('createGroupBtn').textContent = 'Создание...';
 
-  try {
-      // Вызываем нашу новую функцию из базы
-      const { data, error } = await supabase.rpc('create_group_with_members', {
-          group_name: groupName,
-          member_ids: memberIds
-      });
+    try {
+        const { data, error } = await supabase.rpc('create_group_with_members', {
+            group_name: groupName,
+            member_ids: memberIds
+        });
 
-      if (error) throw error;
+        if (error) throw error;
 
-      // Закрываем окно
-      groupModal.style.display = 'none';
-      document.getElementById('groupNameInput').value = '';
-      document.getElementById('createGroupBtn').textContent = 'Создать';
-     
-      alert('Группа успешно создана!');
-      loadRecentChats();
-     
-  } catch (err) {
-      alert('Ошибка базы данных: ' + err.message);
-      console.error(err);
-      document.getElementById('createGroupBtn').textContent = 'Создать';
-  }
-};
- 
+        groupModal.style.display = 'none';
+        document.getElementById('groupNameInput').value = '';
+        document.getElementById('createGroupBtn').textContent = 'Создать';
+       
+        alert('Группа успешно создана!');
+        loadRecentChats();
+       
+    } catch (err) {
+        alert('Ошибка базы данных: ' + err.message);
+        console.error(err);
+        document.getElementById('createGroupBtn').textContent = 'Создать';
+    }
+  };
+
+  // ФИКС ДЛЯ IOS
   if (window.visualViewport) {
     const vv = window.visualViewport;
     const app = document.querySelector('.app-container');
