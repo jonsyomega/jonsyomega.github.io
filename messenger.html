@@ -573,23 +573,44 @@
 }
 
   async function openChat(receiverId, receiverName, lastSeen = null) {
-    const ids = [currentUser.id, receiverId].sort();
-    currentRoomId = `${ids[0]}_${ids[1]}`;
-    chatTitle.textContent = receiverName;
-    currentReceiverId = receiverId;
-    currentReceiverLastSeen = lastSeen;
-    chatSubstatus.classList.remove('typing');
-    contactsScreen.style.display = 'none';
-    appHeader.style.display = 'none';
-    chatScreen.style.display = 'flex';
-    messagesEl.innerHTML = '';
-    updateOnlineUI(); loadMessages(); markMessagesAsRead();
-    try {
-      const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
-      if (data && data.length > 0) { currentReceiverLastSeen = data[0].last_seen; updateOnlineUI(); }
-    } catch (err) { console.log("Ошибка загрузки времени:", err); }
-    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+  // receiverId в нашем случае — это либо ID пользователя (для лички), либо ID группы.
+  currentRoomId = receiverId;
+ 
+  chatTitle.textContent = receiverName;
+  currentReceiverId = receiverId;
+  currentReceiverLastSeen = lastSeen;
+ 
+  chatSubstatus.classList.remove('typing');
+
+  // Если это группа, скрываем статус "был в сети", если личка — показываем
+  if (lastSeen === 'group') {
+      chatSubstatus.style.display = 'none';
+  } else {
+      chatSubstatus.style.display = 'block';
+      updateOnlineUI();
   }
+ 
+  contactsScreen.style.display = 'none';
+  appHeader.style.display = 'none';
+  chatScreen.style.display = 'flex';
+  messagesEl.innerHTML = '';
+ 
+  loadMessages();
+  markMessagesAsRead();
+
+  // Запрашиваем профиль только для личных чатов
+  if (lastSeen !== 'group') {
+      try {
+        const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
+        if (data && data.length > 0) { currentReceiverLastSeen = data[0].last_seen; updateOnlineUI(); }
+      } catch (err) { console.log("Ошибка загрузки времени:", err); }
+  }
+
+  await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+}
+
+
+div.onclick = () => openChat(g.id, '👥 ' + g.name, 'group');
 
   document.getElementById('backBtn').onclick = () => {
     if (messageChannel) supabase.removeChannel(messageChannel);
