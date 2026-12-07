@@ -482,24 +482,23 @@
     openChat(user.id, user.name || user.email, user.last_seen);
   };
 
-  async function loadRecentChats() {
+ async function loadRecentChats() {
   if (isLoadingChats) return;
   isLoadingChats = true;
   contactsList.innerHTML = '<p style="color:#8a8f98; font-size:14px;">Загрузка...</p>';
  
   try {
-    // ЗАГРУЖАЕМ ГРУППЫ
-    const { data: myGroups } = await supabase
-      .from('group_members')
-      .select('groups(id, name)')
-      .eq('user_id', currentUser.id);
-
     const fragment = document.createDocumentFragment();
 
-    // Выводим группы первыми
-    if (myGroups && myGroups.length > 0) {
+    // 1. ЗАГРУЖАЕМ ГРУППЫ
+    const { data: allGroups } = await supabase.from('groups').select('*');
+    const { data: myMemberships } = await supabase.from('group_members').select('group_id').eq('user_id', currentUser.id);
+   
+    if (allGroups && myMemberships) {
+        const myGroupIds = myMemberships.map(m => m.group_id);
+        const myGroups = allGroups.filter(g => myGroupIds.includes(g.id));
+
         myGroups.forEach(g => {
-            if (!g.groups) return; // Защита от пустых данных
             const div = document.createElement('div');
             div.className = 'contact-item';
             div.innerHTML = `
@@ -507,44 +506,39 @@
                 <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
               </div>
               <div class="contact-info">
-                <div class="contact-name">${g.groups.name}</div>
+                <div class="contact-name">${g.name}</div>
               </div>
             `;
-            // Пока группа не кликабельна для чата, но видна в списке
-            div.onclick = () => alert('Отправка сообщений в группы появится на следующем шаге!');
+            div.onclick = () => alert('Чат группы в разработке!');
             fragment.appendChild(div);
         });
     }
 
-    // ЗАГРУЖАЕМ ЛИЧНЫЕ ДИАЛОГИ
+    // 2. ЗАГРУЖАЕМ ЛИЧНЫЕ ДИАЛОГИ
     const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
-    if (error) throw error;
-
-    const unreadCounts = {};
-    messages.forEach(msg => {
-      if (msg.uid !== currentUser.id && !msg.is_read) unreadCounts[msg.room_id] = (unreadCounts[msg.room_id] || 0) + 1;
-    });
-
-    const uniqueRooms = [...new Set(messages.map(m => m.room_id))];
    
-    if (uniqueRooms.length === 0 && (!myGroups || myGroups.length === 0)) {
-      const p = document.createElement('p');
-      p.style.color = '#8a8f98'; p.style.fontSize = '14px';
-      p.textContent = 'У вас пока нет переписок. Найдите собеседника по Email выше.';
-      fragment.appendChild(p);
-    } else {
-      // ... ТУТ ИДЕТ СТАРЫЙ КОД ЦИКЛА FOR (оставь его без изменений) ...
+    if (!error && messages) {
+        const unreadCounts = {};
+        messages.forEach(msg => {
+          if (msg.uid !== currentUser.id && !msg.is_read) unreadCounts[msg.room_id] = (unreadCounts[msg.room_id] || 0) + 1;
+        });
+
+        const uniqueRooms = [...new Set(messages.map(m => m.room_id))];
+       
         for (const room of uniqueRooms) {
           const otherUserId = room.split('_').find(id => id !== currentUser.id);
           let displayName = 'Собеседник', initial = '?', lastSeen = null;
+         
           const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: otherUserId });
           if (profileData && profileData.length > 0) {
             displayName = profileData[0].name || profileData[0].email;
             initial = displayName.charAt(0).toUpperCase();
             lastSeen = profileData[0].last_seen;
           }
+
           const unreadCount = unreadCounts[room] || 0;
           const isOnline = onlineUsers.has(otherUserId);
+         
           const div = document.createElement('div');
           div.className = 'contact-item'; div.dataset.id = otherUserId;
           div.innerHTML = `
@@ -558,10 +552,25 @@
           div.onclick = () => openChat(otherUserId, displayName, lastSeen);
           fragment.appendChild(div);
         }
-      }
-      contactsList.innerHTML = ''; contactsList.appendChild(fragment);
-    } catch (err) { console.error(err); } finally { isLoadingChats = false; }
+    }
+
+    if (fragment.childNodes.length === 0) {
+      const p = document.createElement('p');
+      p.style.color = '#8a8f98'; p.style.fontSize = '14px';
+      p.textContent = 'У вас пока нет переписок.';
+      fragment.appendChild(p);
+    }
+
+    contactsList.innerHTML = '';
+    contactsList.appendChild(fragment);
+
+  } catch (err) {
+    console.error(err);
+    contactsList.innerHTML = '<p style="color:red;">Ошибка загрузки списка</p>';
+  } finally {
+    isLoadingChats = false;
   }
+}
 
   async function openChat(receiverId, receiverName, lastSeen = null) {
     const ids = [currentUser.id, receiverId].sort();
