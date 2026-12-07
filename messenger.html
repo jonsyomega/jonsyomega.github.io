@@ -916,36 +916,25 @@ document.getElementById('createGroupBtn').onclick = async () => {
   document.getElementById('createGroupBtn').textContent = 'Создание...';
 
   try {
-      // Генерируем ID группы прямо в браузере
-      const groupId = crypto.randomUUID();
-
-      // 1. Создаем группу (без .select(), чтобы не сработало ограничение чтения)
-      const { error: groupError } = await supabase.from('groups').insert({
-          id: groupId,
-          name: groupName,
-          created_by: currentUser.id
+      // Вызываем нашу новую функцию из базы
+      const { data, error } = await supabase.rpc('create_group_with_members', {
+          group_name: groupName,
+          member_ids: memberIds
       });
 
-      if (groupError) throw groupError;
+      if (error) throw error;
 
-      // 2. Добавляем участников
-      const allMembers = [currentUser.id, ...memberIds].map(uid => ({
-          group_id: groupId,
-          user_id: uid
-      }));
-
-      const { error: membersError } = await supabase.from('group_members').insert(allMembers);
-      if (membersError) throw membersError;
-
-      // 3. Закрываем окно
+      // Закрываем окно
       groupModal.style.display = 'none';
       document.getElementById('groupNameInput').value = '';
       document.getElementById('createGroupBtn').textContent = 'Создать';
      
       alert('Группа успешно создана!');
+      loadRecentChats();
      
   } catch (err) {
-      alert('Ошибка создания группы: ' + err.message);
+      alert('Ошибка базы данных: ' + err.message);
+      console.error(err);
       document.getElementById('createGroupBtn').textContent = 'Создать';
   }
 };
