@@ -296,8 +296,8 @@
 <script type="module">
   import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-  const SUPABASE_URL = "https://adkmzwepxmjchsyqbpty.supabase.co";
-  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFka216d2VweG1qY2hzeXFicHR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTAzMjYsImV4cCI6MjExMjI2NjMyNn0.jGDYOF7AHlZ6c_TUUBZqFlgknz6nVhUTbtDAwTIquLA";
+  const SUPABASE_URL = "https://admkwpexmjchsypbty.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_fz9cO8MS_ObxRMm7CcKI_g_gG0y9Rr2";
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { realtime: { transport: WebSocket } });
 
   const mainEmojis = ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🫣','🤭','🫢','🫡','🤫','🤥','😶','😐','😑','😬','🫠','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😮‍💨','😵','😵‍💫','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕'];
