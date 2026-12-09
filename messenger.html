@@ -571,13 +571,14 @@
         updateOnlineUI();
     }
     
-    contactsScreen.style.display = 'none';
+        contactsScreen.style.display = 'none';
     appHeader.style.display = 'none'; 
     chatScreen.style.display = 'flex';
     messagesEl.innerHTML = '';
     
-    loadMessages();
-    markMessagesAsRead();
+    updateOnlineUI();
+    loadMessages();       // <-- Загружает историю и включает Realtime
+    markMessagesAsRead(); // <-- Ставит галочки "прочитано"
 
     if (lastSeen !== 'group') {
         try {
