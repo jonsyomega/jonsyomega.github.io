@@ -743,13 +743,34 @@
   document.getElementById('searchBtn').onclick = async () => {
     const emailToFind = document.getElementById('searchEmail').value.trim();
     if (!emailToFind) return;
-    const { data, error } = await supabase.from('profiles').select('*').eq('email', emailToFind).limit(1);
-    if (error || !data || data.length === 0) { alert('Пользователь не найден!'); return; }
+    
+    // Ищем по частичному совпадению (ilike) вместо точного (eq)
+    const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .ilike('email', `%${emailToFind}%`)
+        .limit(1);
+
+    if (error) {
+        console.error("Ошибка поиска:", error);
+        alert('Ошибка базы данных: ' + error.message);
+        return;
+    }
+
+    if (!data || data.length === 0) { 
+        alert('Пользователь с таким email не найден в базе!'); 
+        return; 
+    }
+
     const user = data[0];
-    if (user.id === currentUser.id) { alert('Это ваш email!'); return; }
+    if (user.id === currentUser.id) { 
+        alert('Это ваш собственный email!'); 
+        return; 
+    }
+    
     document.getElementById('searchEmail').value = '';
     openChat(user.id, user.name || user.email, user.last_seen);
-  };
+};
 
   document.getElementById('cancelReplyBtn').onclick = () => {
     currentReplyMessage = null;
