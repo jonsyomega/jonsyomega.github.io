@@ -799,6 +799,7 @@
     messageChannel = supabase.channel(`room:${currentRoomId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` }, 
         (payload) => { 
+          console.log('Пришло новое сообщение:', payload);
           renderMessage(payload.new); messagesEl.scrollTop = messagesEl.scrollHeight; 
           hideTypingStatus();
           if (payload.new.uid !== currentUser.id) { markMessagesAsRead(); }
