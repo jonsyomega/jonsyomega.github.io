@@ -553,39 +553,26 @@
     } catch (err) { console.error(err); } finally { isLoadingChats = false; }
   }
 
-  async function openChat(receiverId, receiverName, lastSeen = null) {
-    currentRoomId = receiverId; 
+    async function openChat(receiverId, receiverName, lastSeen = null) {
+    // Создаем ОДИНАКОВЫЙ room_id для обоих: сортируем два ID
+    const ids = [currentUser.id, receiverId].sort();
+    currentRoomId = `${ids[0]}_${ids[1]}`; // Например: id1_id2
+
     chatTitle.textContent = receiverName;
     currentReceiverId = receiverId;
     currentReceiverLastSeen = lastSeen;
     
     chatSubstatus.classList.remove('typing');
-    mainEmojiPanel.style.display = 'none';
-
-    if (lastSeen === 'group') {
-        chatSubstatus.style.display = 'none';
-        document.getElementById('groupSettingsBtn').style.display = 'block';
-    } else {
-        chatSubstatus.style.display = 'block';
-        document.getElementById('groupSettingsBtn').style.display = 'none';
-        updateOnlineUI();
-    }
+    document.getElementById('deleteGroupBtn').style.display = 'none';
+    updateOnlineUI();
     
-        contactsScreen.style.display = 'none';
+    contactsScreen.style.display = 'none';
     appHeader.style.display = 'none'; 
     chatScreen.style.display = 'flex';
     messagesEl.innerHTML = '';
     
-    updateOnlineUI();
-    loadMessages();       // <-- Загружает историю и включает Realtime
-    markMessagesAsRead(); // <-- Ставит галочки "прочитано"
-
-    if (lastSeen !== 'group') {
-        try {
-          const { data } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
-          if (data && data.length > 0) { currentReceiverLastSeen = data[0].last_seen; updateOnlineUI(); }
-        } catch (err) {}
-    }
+    loadMessages();
+    markMessagesAsRead();
 
     await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
   }
