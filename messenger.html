@@ -300,6 +300,30 @@
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpja3RhYWtvb2pwYXlneWxqcW5rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTI1NzMsImV4cCI6MjExMjM4ODU3M30.P2sEA4HPpGXqBv_Mk-buRGWnBlPblEFTY3scZ8bcJZQ";
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { realtime: { transport: WebSocket } });
 
+     // --- АУДИО-СИСТЕМА ---
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  document.body.addEventListener('click', initAudio, { once: true });
+  document.body.addEventListener('keydown', initAudio, { once: true });
+
+  function playNotificationSound() {
+    try {
+      if (!audioCtx) initAudio();
+      if (audioCtx.state === 'suspended') return;
+      const osc = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.1);
+      gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+      osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+    } catch (e) { console.log('Ошибка звука:', e); }
+  }
   const mainEmojis = ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🫣','🤭','🫢','🫡','🤫','🤥','😶','😐','😑','😬','🫠','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😮‍💨','😵','😵‍💫','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕'];
 
   let currentUser = null;
@@ -718,9 +742,10 @@
   function setupGlobalListener() {
     if (globalChannel) supabase.removeChannel(globalChannel);
     globalChannel = supabase.channel('global-messages')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
         if (contactsScreen.style.display !== 'none' && payload.new.uid !== currentUser.id) {
             loadRecentChats(); 
+            playNotificationSound(); // <-- ДОБАВИТЬ ЭТО
         }
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, () => {
@@ -785,12 +810,11 @@
       });
 
     messageChannel = supabase.channel(`room:${currentRoomId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, 
-        (payload) => { 
-          console.log('Пришло новое сообщение:', payload);
-          renderMessage(payload.new); messagesEl.scrollTop = messagesEl.scrollHeight; 
-          hideTypingStatus();
-          if (payload.new.uid !== currentUser.id) { markMessagesAsRead(); }
+           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
+        (payload) => {
+          renderMessage(payload.new);
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+          if (payload.new.uid !== currentUser.id) playNotificationSound(); // <-- ДОБАВИТЬ ЭТО
         }
       )
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
