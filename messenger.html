@@ -497,34 +497,38 @@
   };
 
   // --- СПИСОК ЧАТОВ ---
-  async function loadRecentChats() {
-    if (isLoadingChats) return; 
-    isLoadingChats = true;
-    contactsList.innerHTML = '<p style="color:#8a8f98; font-size:14px;">Загрузка...</p>';
+   async function loadRecentChats() {
+    const contactsList = document.getElementById('contactsList');
+    if (!contactsList) return;
+
+    // Просто загружаем всех пользователей из базы, без сложных запросов к сообщениям
+    const { data, error } = await supabase.from('profiles').select('*');
     
-    try {
-      const fragment = document.createDocumentFragment();
+    if (error) {
+      console.error('Ошибка загрузки профилей:', error);
+      return;
+    }
 
-      const { data: allGroups } = await supabase.from('groups').select('*');
-      const { data: myMemberships } = await supabase.from('group_members').select('group_id').eq('user_id', currentUser.id);
-      
-      if (allGroups && myMemberships) {
-          const myGroupIds = myMemberships.map(m => m.group_id);
-          const myGroups = allGroups.filter(g => myGroupIds.includes(g.id));
+    contactsList.innerHTML = '';
+    
+    if (!data || data.length === 0) {
+      contactsList.innerHTML = '<p style="color:#8a8f98; padding:20px;">Нет пользователей.</p>';
+      return;
+    }
 
-          myGroups.forEach(g => {
-              const div = document.createElement('div');
-              div.className = 'contact-item';
-              div.innerHTML = `
-                <div class="avatar-wrapper">
-                  <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
-                </div>
-                <div class="contact-info"><div class="contact-name">${g.name}</div></div>
-              `;
-              div.onclick = () => openChat(g.id, g.name, 'group');
-              fragment.appendChild(div);
-          });
-      }
+    data.forEach(user => {
+      if (user.id === currentUser.id) return; // Себя не показываем
+
+      const div = document.createElement('div');
+      div.className = 'contact-item';
+      div.innerHTML = `
+        <div class="contact-avatar">${(user.name || '?').charAt(0).toUpperCase()}</div>
+        <div class="contact-name">${user.name || user.email}</div>
+      `;
+      div.onclick = () => openChat(user.id, user.name || user.email);
+      contactsList.appendChild(div);
+    });
+  }
 
       const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
       
