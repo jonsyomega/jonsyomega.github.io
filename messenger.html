@@ -338,6 +338,7 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
   let presenceChannel = null;
   let isLoadingChats = false;
   let typingTimeout = null;
+  let typingHideTimer = null;
   let heartbeatInterval = null;
   let onlineUsers = new Set();
 
@@ -836,12 +837,19 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
            }
         }
       )
-      .on('broadcast', { event: 'typing' }, (payload) => {
+            .on('broadcast', { event: 'typing' }, (payload) => {
           if (payload.payload.userId !== currentUser.id) {
               if (payload.payload.isTyping) {
                   chatSubstatus.textContent = 'печатает...';
                   chatSubstatus.className = 'chat-substatus typing';
-              } else { hideTypingStatus(); }
+                  clearTimeout(typingHideTimer);
+                  typingHideTimer = setTimeout(() => {
+                      hideTypingStatus();
+                  }, 4000);
+              } else {
+                  clearTimeout(typingHideTimer);
+                  hideTypingStatus();
+              }
           }
       })
       .subscribe();
