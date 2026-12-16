@@ -421,10 +421,9 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
       
       await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 
-      if (heartbeatInterval) clearInterval(heartbeatInterval);
       heartbeatInterval = setInterval(async () => {
-          if (currentUser) await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
-      }, 60000);
+    if (currentUser) await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+}, 15000);
     } else {
       currentUser = null; currentUserName = ''; currentUserAvatar = ''; onlineUsers.clear();
       loginBox.style.display = 'block'; appContainer.style.display = 'none';
@@ -585,7 +584,12 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
     chatTitle.textContent = receiverName;
     currentReceiverId = receiverId;
-    currentReceiverLastSeen = lastSeen;
+        currentReceiverLastSeen = lastSeen;
+    // Запросить свежий last_seen
+    const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
+    if (profileData && profileData.length > 0) {
+        currentReceiverLastSeen = profileData[0].last_seen;
+    }
     
     chatSubstatus.classList.remove('typing');
     document.getElementById('deleteGroupBtn').style.display = 'none';
@@ -1095,6 +1099,17 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
     });
     resizeHandler();
   }
+ // Обновление last_seen при уходе со страницы
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && currentUser) {
+    supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+  }
+});
+window.addEventListener('beforeunload', () => {
+  if (currentUser) {
+    supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+  }
+});
 </script>
 
 <script>
