@@ -814,16 +814,17 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
         });
       });
 
-    messageChannel = supabase.channel(`room:${currentRoomId}`)
+        messageChannel = supabase.channel(`room:${currentRoomId}`)
            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
-            (payload) => {
-      renderMessage(payload.new);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-      if (payload.new.uid !== currentUser.id) {
-          playNotificationSound();
-          markMessagesAsRead();
-      }
-    }
+        (payload) => {
+          renderMessage(payload.new);
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+          if (payload.new.uid !== currentUser.id) {
+              playNotificationSound();
+              markMessagesAsRead();
+          }
+        }
+      )
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
         (payload) => {
            const msgDiv = document.getElementById(`msg-${payload.new.id}`);
@@ -1103,8 +1104,8 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
   }
  // Обновление last_seen при уходе со страницы
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && currentUser) {
-    supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+  if (document.visibilityState === 'visible' && chatScreen.style.display !== 'none' && currentRoomId) {
+    markMessagesAsRead();
   }
 });
 window.addEventListener('beforeunload', () => {
