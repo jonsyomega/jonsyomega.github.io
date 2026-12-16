@@ -822,8 +822,7 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
           if (payload.new.uid !== currentUser.id) {
               playNotificationSound();
               markMessagesAsRead();
-          }
-        }
+         } 
       )
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
         (payload) => {
