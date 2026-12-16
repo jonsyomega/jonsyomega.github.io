@@ -1103,8 +1103,8 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
   }
  // Обновление last_seen при уходе со страницы
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && currentUser) {
-    supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+  if (document.visibilityState === 'visible' && chatScreen.style.display !== 'none' && currentRoomId) {
+    markMessagesAsRead();
   }
 });
 window.addEventListener('beforeunload', () => {
