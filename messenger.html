@@ -795,8 +795,8 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
     await supabase.from('messages').update({ is_read: true }).eq('room_id', currentRoomId).neq('uid', currentUser.id).eq('is_read', false);
   }
 
-  function loadMessages() {
-    if (messageChannel) supabase.removeChannel(messageChannel);
+  async function loadMessages() {
+  if (messageChannel) await supabase.removeChannel(messageChannel);
     supabase.from('messages').select('*').eq('room_id', currentRoomId).order('created_at', { ascending: true })
       .then(({ data, error }) => {
         if (error) { console.error(error); return; }
@@ -868,23 +868,41 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
   });
 
   async function sendMessage() {
-    const text = messageInput.value.trim();
-    if (!text || !currentRoomId) return;
-    messageInput.value = '';
-    messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: false } });
-    clearTimeout(typingTimeout);
-    const insertData = { room_id: currentRoomId, text: text, author: currentUserName, uid: currentUser.id, message_type: 'text', is_read: false, is_edited: false };
-    if (currentReplyMessage) {
-      insertData.reply_to_id = currentReplyMessage.id;
-      insertData.reply_to_author = currentReplyMessage.author;
-      insertData.reply_to_text = currentReplyMessage.message_type === 'image' ? '📷 Фотография' : (currentReplyMessage.message_type === 'file' ? '📎 Файл' : currentReplyMessage.text);
-    }
-    await supabase.from('messages').insert(insertData);
-    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
-    currentReplyMessage = null;
-    document.getElementById('replyPreview').style.display = 'none';
-    mainEmojiPanel.style.display = 'none';
+  const text = messageInput.value.trim();
+  if (!text || !currentRoomId) return;
+  messageInput.value = '';
+  messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: false } });
+  clearTimeout(typingTimeout);
+
+  const insertData = { room_id: currentRoomId, text: text, author: currentUserName, uid: currentUser.id, message_type: 'text', is_read: false, is_edited: false };
+  if (currentReplyMessage) {
+    insertData.reply_to_id = currentReplyMessage.id;
+    insertData.reply_to_author = currentReplyMessage.author;
+    insertData.reply_to_text = currentReplyMessage.message_type === 'image' ? '📷 Фотография' : (currentReplyMessage.message_type === 'file' ? '📎 Файл' : currentReplyMessage.text);
   }
+
+  // --- Оптимистичное отображение ---
+  const tempId = 'temp-' + Date.now();
+  const tempDiv = document.createElement('div');
+  tempDiv.className = 'message mine';
+  tempDiv.id = tempId;
+  tempDiv.innerHTML = `${text}<span class="time">…</span>`;
+  messagesEl.appendChild(tempDiv);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+
+  const { error } = await supabase.from('messages').insert(insertData);
+  tempDiv.remove();
+
+  if (error) {
+    alert('Ошибка отправки: ' + error.message);
+    return;
+  }
+
+  await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+  currentReplyMessage = null;
+  document.getElementById('replyPreview').style.display = 'none';
+  mainEmojiPanel.style.display = 'none';
+}
 
   document.getElementById('sendBtn').onclick = sendMessage;
   messageInput.onkeydown = (e) => { if (e.key === 'Enter') sendMessage(); };
