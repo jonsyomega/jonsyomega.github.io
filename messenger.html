@@ -816,12 +816,14 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
     messageChannel = supabase.channel(`room:${currentRoomId}`)
            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
-        (payload) => {
-          renderMessage(payload.new);
-          messagesEl.scrollTop = messagesEl.scrollHeight;
-          if (payload.new.uid !== currentUser.id) playNotificationSound(); // <-- ДОБАВИТЬ ЭТО
-        }
-      )
+            (payload) => {
+      renderMessage(payload.new);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      if (payload.new.uid !== currentUser.id) {
+          playNotificationSound();
+          markMessagesAsRead();
+      }
+    }
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
         (payload) => {
            const msgDiv = document.getElementById(`msg-${payload.new.id}`);
