@@ -612,8 +612,12 @@
   }
 
   async function openChat(receiverId, receiverName, lastSeen = null) {
-    const ids = [currentUser.id, receiverId].sort();
-    currentRoomId = `${ids[0]}_${ids[1]}`;
+    if (lastSeen === 'group') {
+        currentRoomId = receiverId; // для группы room_id = ID группы
+    } else {
+        const ids = [currentUser.id, receiverId].sort();
+        currentRoomId = `${ids[0]}_${ids[1]}`;
+    }
 
     chatTitle.textContent = receiverName;
     currentReceiverId = receiverId;
