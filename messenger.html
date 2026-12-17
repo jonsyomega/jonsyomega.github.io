@@ -6,35 +6,17 @@
 <title>Мессенджер (Supabase)</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-
-<!-- Firebase SDK -->
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyAK2qhm4GJQozcU74_FNQwhzk4T7P-gPU",
-    authDomain: "my-messenger-95eda.firebaseapp.com",
-    projectId: "my-messenger-95eda",
-    storageBucket: "my-messenger-95eda.firebasestorage.app",
-    messagingSenderId: "327505492353",
-    appId: "1:327505492353:web:3306144f22b8ac16eb9080"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const messaging = getMessaging(app);
-  window.firebaseMessaging = { messaging, getToken };
-</script>
-
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   
+  /* ЖЕСТКАЯ ФИКСАЦИЯ ЭКРАНА */
   html, body {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
     overflow: hidden; background: #0f1115; color: #fff;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
 
+  /* ВХОД */
   .login-box {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: 90%; max-width: 420px; background: #161a22; border: 1px solid #262b36; border-radius: 16px; padding: 28px;
@@ -51,6 +33,7 @@
   .login-box button.secondary { background: transparent; border: 1px solid #262b36; color: #fff; }
   .status { margin-top: 16px; font-size: 13px; color: #8a8f98; text-align: center; min-height: 18px; }
 
+  /* ОСНОВА */
   .app-container {
     display: none; flex-direction: column; width: 100%; max-width: 720px;
     height: 100%; margin: 0 auto; background: #0f1115; overflow: hidden;
@@ -63,6 +46,7 @@
   .app-header .email { font-size: 14px; color: #8a8f98; }
   .app-header button { padding: 8px 16px; background: transparent; border: 1px solid #262b36; border-radius: 8px; color: #fff; cursor: pointer; font-size: 13px; }
 
+  /* КОНТАКТЫ */
   .contacts-screen { flex: 1; overflow-y: auto; padding: 20px; }
   .search-box { display: flex; gap: 10px; margin-bottom: 25px; }
   .search-box input { flex: 1; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;}
@@ -89,6 +73,7 @@
   .contact-name { font-size: 16px; font-weight: 500; }
   .unread-badge { background: #ff3b30; color: #fff; border-radius: 20px; padding: 2px 8px; font-size: 12px; font-weight: bold; min-width: 22px; text-align: center; }
 
+  /* ЧАТ */
   .chat-screen { display: none; flex-direction: column; flex: 1; position: relative; height: 100%; overflow: hidden; }
   .chat-header { 
     padding: 12px 20px; background: #161a22; border-bottom: 1px solid #262b36; 
@@ -122,6 +107,7 @@
   .message.mine .file-link { color: #000; }
   .message.other .file-link { color: #fff; }
 
+  /* РЕАКЦИИ И ОТВЕТЫ */
   .reply-preview {
     display: none; justify-content: space-between; align-items: center;
     background: #1f252f; padding: 10px 20px; border-top: 1px solid #262b36; border-left: 4px solid #ff7a00;
@@ -142,6 +128,7 @@
   .emoji-picker { display: none; position: absolute; bottom: 100%; left: 0; background: #1f252f; border: 1px solid #444; border-radius: 20px; padding: 6px 12px; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.5); margin-bottom: 5px; }
   .emoji-picker span { cursor: pointer; font-size: 20px; margin: 0 4px; display: inline-block; }
 
+  /* ПАНЕЛЬ ЭМОДЗИ */
   .main-emoji-panel {
     display: none; position: absolute; bottom: 60px; left: 0; right: 0;
     background: #1f252f; padding: 10px; flex-wrap: wrap; gap: 10px;
@@ -149,6 +136,7 @@
   }
   .main-emoji-panel span { font-size: 24px; cursor: pointer; padding: 4px; }
 
+  /* ПОЛЕ ВВОДА */
   .chat-input { 
     position: absolute; bottom: 0; left: 0; right: 0;
     display: flex; gap: 6px; padding: 8px 12px; 
@@ -181,6 +169,7 @@
 
   .chat-input button svg { width: 20px !important; height: 20px !important; display: block !important; }
 
+  /* МОДАЛЬНЫЕ ОКНА */
   .modal { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.8); z-index: 100; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
   .modal-content { background: #161a22; width: 100%; max-width: 400px; border-radius: 16px; padding: 20px; border: 1px solid #262b36; }
   .modal-btn-group { display: flex; gap: 10px; margin-top: 15px; }
@@ -188,6 +177,7 @@
   .btn-cancel { background: transparent; border: 1px solid #262b36 !important; color: #fff; }
   .btn-action { background: #22c55e; color: #000; }
   
+  /* СТИЛИ ДЛЯ ПРОФИЛЯ */
   .profile-avatar-big { width: 80px; height: 80px; border-radius: 50%; background: #ff7a00; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; background-size: cover; background-position: center; color: #000;}
 </style>
 </head>
@@ -258,6 +248,7 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА ГРУППЫ -->
   <div id="groupModal" class="modal">
     <div class="modal-content">
       <h2 style="margin-bottom: 15px; font-size: 20px;">Новая группа</h2>
@@ -271,6 +262,7 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА ПРОФИЛЯ -->
   <div id="profileModal" class="modal">
     <div class="modal-content" style="text-align: center;">
       <h2 style="margin-bottom: 15px; font-size: 20px;">Мой профиль</h2>
@@ -287,6 +279,7 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА УПРАВЛЕНИЯ ГРУППОЙ -->
   <div id="groupSettingsModal" class="modal">
     <div class="modal-content">
       <h2 style="margin-bottom: 15px; font-size: 20px;">Участники группы</h2>
@@ -303,10 +296,11 @@
 <script type="module">
   import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-  const SUPABASE_URL = "https://nvjrhreblcnnxpjzylx.supabase.co";
-  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52anJocmViaGxjbm54cGp6eWx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3OTMyNTYsImV4cCI6MjExMDM2OTI1Nn0.BzdRl7PnKIa4HAw9jzPkptiAd9uN2xA_axIwCKdzLqE";
+  const SUPABASE_URL = "https://nvjrhrebhlcnnxpjzylx.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52anJocmViaGxjbm54cGp6eWx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3OTMyNTYsImV4cCI6MjExMDM2OTI1Nn0.BzdRl7PnKIa4HAw9jzPkptiAd9uN2xA_axIwCKdzLqE";
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { realtime: { transport: WebSocket } });
 
+     // --- АУДИО-СИСТЕМА ---
   let audioCtx = null;
   function initAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -330,7 +324,6 @@
       osc.start(); osc.stop(audioCtx.currentTime + 0.1);
     } catch (e) { console.log('Ошибка звука:', e); }
   }
-
   const mainEmojis = ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🫣','🤭','🫢','🫡','🤫','🤥','😶','😐','😑','😬','🫠','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😮‍💨','😵','😵‍💫','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕'];
 
   let currentUser = null;
@@ -361,6 +354,7 @@
   const userEmail = document.getElementById('userEmail');
   const messageInput = document.getElementById('messageInput');
 
+  // Инициализация панели эмодзи
   const mainEmojiPanel = document.getElementById('mainEmojiPanel');
   mainEmojis.forEach(emoji => {
       const span = document.createElement('span');
@@ -421,7 +415,7 @@
       appHeader.style.display = 'flex'; 
       userEmail.textContent = currentUserName;
 
-      loadRecentChats();
+                 loadRecentChats();
       setupGlobalListener();
       setupPresence();
       
@@ -432,7 +426,7 @@
         const permission = await Notification.requestPermission();
         if (permission === 'granted') {
           const { messaging, getToken } = window.firebaseMessaging;
-          const fcmToken = await getToken(messaging, { vapidKey: 'BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8' });
+          const fcmToken = await getToken(messaging, { vapidKey: 'ВАШ_VAPID_KEY' });
           if (fcmToken) {
             await supabase.from('push_tokens').upsert({
               user_id: currentUser.id,
@@ -450,15 +444,6 @@
       heartbeatInterval = setInterval(async () => {
           if (currentUser) await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
       }, 15000);
-    } else {
-      currentUser = null; currentUserName = ''; currentUserAvatar = ''; onlineUsers.clear();
-      loginBox.style.display = 'block'; appContainer.style.display = 'none';
-      chatScreen.style.display = 'none'; contactsScreen.style.display = 'block';
-      contactsList.innerHTML = '';
-      if (heartbeatInterval) clearInterval(heartbeatInterval);
-    }
-  });
-
   // --- ПРОФИЛЬ ---
   document.getElementById('profileBtn').onclick = () => {
       document.getElementById('profileModal').style.display = 'flex';
@@ -522,7 +507,7 @@
       }
   };
 
-   // --- СПИСОК ЧАТОВ ---
+  // --- СПИСОК ЧАТОВ ---
   async function loadRecentChats() {
     if (isLoadingChats) return; 
     isLoadingChats = true;
@@ -603,14 +588,15 @@
     } catch (err) { console.error(err); } finally { isLoadingChats = false; }
   }
 
-  async function openChat(receiverId, receiverName, lastSeen = null) {
+    async function openChat(receiverId, receiverName, lastSeen = null) {
+    // Создаем ОДИНАКОВЫЙ room_id для обоих: сортируем два ID
     const ids = [currentUser.id, receiverId].sort();
-    currentRoomId = `${ids[0]}_${ids[1]}`;
+    currentRoomId = `${ids[0]}_${ids[1]}`; // Например: id1_id2
 
     chatTitle.textContent = receiverName;
     currentReceiverId = receiverId;
-    currentReceiverLastSeen = lastSeen;
-
+        currentReceiverLastSeen = lastSeen;
+    // Запросить свежий last_seen
     const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
     if (profileData && profileData.length > 0) {
         currentReceiverLastSeen = profileData[0].last_seen;
@@ -700,6 +686,7 @@
     }
   };
 
+  // --- СОЗДАНИЕ ГРУППЫ ---
   document.getElementById('newGroupBtn').onclick = async () => {
     document.getElementById('groupModal').style.display = 'flex';
     const list = document.getElementById('groupUsersList');
@@ -736,6 +723,7 @@
     document.getElementById('createGroupBtn').textContent = 'Создать';
   };
 
+  // --- ОСТАЛЬНОЙ ФУНКЦИОНАЛ ---
   function setupPresence() {
     if (presenceChannel) supabase.removeChannel(presenceChannel);
     presenceChannel = supabase.channel('online-users', { config: { presence: { key: currentUser.id } } });
@@ -773,7 +761,7 @@
                  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
         if (contactsScreen.style.display !== 'none' && payload.new.uid !== currentUser.id) {
             loadRecentChats(); 
-            playNotificationSound();
+            playNotificationSound(); // <-- ДОБАВИТЬ ЭТО
         }
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, () => {
@@ -785,6 +773,7 @@
     const emailToFind = document.getElementById('searchEmail').value.trim();
     if (!emailToFind) return;
     
+    // Ищем по частичному совпадению (ilike) вместо точного (eq)
     const { data, error } = await supabase
         .from('profiles')
         .select('*')
@@ -810,7 +799,7 @@
     
     document.getElementById('searchEmail').value = '';
     openChat(user.id, user.name || user.email, user.last_seen);
-  };
+};
 
   document.getElementById('cancelReplyBtn').onclick = () => {
     currentReplyMessage = null;
@@ -823,7 +812,7 @@
   }
 
   async function loadMessages() {
-    if (messageChannel) await supabase.removeChannel(messageChannel);
+  if (messageChannel) await supabase.removeChannel(messageChannel);
     supabase.from('messages').select('*').eq('room_id', currentRoomId).order('created_at', { ascending: true })
       .then(({ data, error }) => {
         if (error) { console.error(error); return; }
@@ -836,8 +825,8 @@
         });
       });
 
-    messageChannel = supabase.channel(`room:${currentRoomId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
+        messageChannel = supabase.channel(`room:${currentRoomId}`)
+           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${currentRoomId}` },
         (payload) => {
           renderMessage(payload.new);
           messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -866,7 +855,7 @@
            }
         }
       )
-      .on('broadcast', { event: 'typing' }, (payload) => {
+            .on('broadcast', { event: 'typing' }, (payload) => {
           if (payload.payload.userId !== currentUser.id) {
               if (payload.payload.isTyping) {
                   chatSubstatus.textContent = 'печатает...';
@@ -905,40 +894,41 @@
   });
 
   async function sendMessage() {
-    const text = messageInput.value.trim();
-    if (!text || !currentRoomId) return;
-    messageInput.value = '';
-    messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: false } });
-    clearTimeout(typingTimeout);
+  const text = messageInput.value.trim();
+  if (!text || !currentRoomId) return;
+  messageInput.value = '';
+  messageChannel.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping: false } });
+  clearTimeout(typingTimeout);
 
-    const insertData = { room_id: currentRoomId, text: text, author: currentUserName, uid: currentUser.id, message_type: 'text', is_read: false, is_edited: false };
-    if (currentReplyMessage) {
-      insertData.reply_to_id = currentReplyMessage.id;
-      insertData.reply_to_author = currentReplyMessage.author;
-      insertData.reply_to_text = currentReplyMessage.message_type === 'image' ? '📷 Фотография' : (currentReplyMessage.message_type === 'file' ? '📎 Файл' : currentReplyMessage.text);
-    }
-
-    const tempId = 'temp-' + Date.now();
-    const tempDiv = document.createElement('div');
-    tempDiv.className = 'message mine';
-    tempDiv.id = tempId;
-    tempDiv.innerHTML = `${text}<span class="time">…</span>`;
-    messagesEl.appendChild(tempDiv);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-
-    const { error } = await supabase.from('messages').insert(insertData);
-    tempDiv.remove();
-
-    if (error) {
-      alert('Ошибка отправки: ' + error.message);
-      return;
-    }
-
-    await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
-    currentReplyMessage = null;
-    document.getElementById('replyPreview').style.display = 'none';
-    mainEmojiPanel.style.display = 'none';
+  const insertData = { room_id: currentRoomId, text: text, author: currentUserName, uid: currentUser.id, message_type: 'text', is_read: false, is_edited: false };
+  if (currentReplyMessage) {
+    insertData.reply_to_id = currentReplyMessage.id;
+    insertData.reply_to_author = currentReplyMessage.author;
+    insertData.reply_to_text = currentReplyMessage.message_type === 'image' ? '📷 Фотография' : (currentReplyMessage.message_type === 'file' ? '📎 Файл' : currentReplyMessage.text);
   }
+
+  // --- Оптимистичное отображение ---
+  const tempId = 'temp-' + Date.now();
+  const tempDiv = document.createElement('div');
+  tempDiv.className = 'message mine';
+  tempDiv.id = tempId;
+  tempDiv.innerHTML = `${text}<span class="time">…</span>`;
+  messagesEl.appendChild(tempDiv);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+
+  const { error } = await supabase.from('messages').insert(insertData);
+  tempDiv.remove();
+
+  if (error) {
+    alert('Ошибка отправки: ' + error.message);
+    return;
+  }
+
+  await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+  currentReplyMessage = null;
+  document.getElementById('replyPreview').style.display = 'none';
+  mainEmojiPanel.style.display = 'none';
+}
 
   document.getElementById('sendBtn').onclick = sendMessage;
   messageInput.onkeydown = (e) => { if (e.key === 'Enter') sendMessage(); };
@@ -1102,6 +1092,7 @@
     }
   }, 30000);
 
+  // ФИКС ДЛЯ IOS
   if (window.visualViewport) {
     const vv = window.visualViewport;
     const app = document.querySelector('.app-container');
@@ -1122,17 +1113,17 @@
     });
     resizeHandler();
   }
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && chatScreen.style.display !== 'none' && currentRoomId) {
-      markMessagesAsRead();
-    }
-  });
-  window.addEventListener('beforeunload', () => {
-    if (currentUser) {
-      supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
-    }
-  });
+ // Обновление last_seen при уходе со страницы
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && chatScreen.style.display !== 'none' && currentRoomId) {
+    markMessagesAsRead();
+  }
+});
+window.addEventListener('beforeunload', () => {
+  if (currentUser) {
+    supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+  }
+});
 </script>
 
 <script>
