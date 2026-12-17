@@ -579,7 +579,8 @@
             if (msg.uid !== currentUser.id && !msg.is_read) unreadCounts[msg.room_id] = (unreadCounts[msg.room_id] || 0) + 1;
           });
 
-          const uniqueRooms = [...new Set(messages.map(m => m.room_id))];
+          const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
+const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms])];
           
           for (const room of uniqueRooms) {
             const otherUserId = room.split('_').find(id => id !== currentUser.id);
@@ -1201,7 +1202,8 @@ updateOnlineUI();
       supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
     }
   });
-    document.getElementById('clearChatBtn').onclick = async () => {
+      // Очистить историю (чат остаётся в списке)
+  document.getElementById('clearChatBtn').onclick = async () => {
       if (!currentRoomId || !currentUser) return;
       if (!confirm('Очистить историю чата? Сообщения будут удалены для обоих участников.')) return;
 
@@ -1215,8 +1217,39 @@ updateOnlineUI();
           return;
       }
 
+      // Сохраняем room_id в localStorage, чтобы чат остался в списке
+      const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
+      if (!savedRooms.includes(currentRoomId)) {
+          savedRooms.push(currentRoomId);
+          localStorage.setItem('savedRooms', JSON.stringify(savedRooms));
+      }
+
       document.getElementById('groupSettingsModal').style.display = 'none';
       messagesEl.innerHTML = '';
+  };
+
+  // Удалить чат (убирает из списка)
+  document.getElementById('deleteChatBtn').onclick = async () => {
+      if (!currentRoomId || !currentUser) return;
+      if (!confirm('Удалить чат? Сообщения будут удалены, чат исчезнет из списка.')) return;
+
+      const { error } = await supabase
+          .from('messages')
+          .delete()
+          .eq('room_id', currentRoomId);
+
+      if (error) {
+          alert('Ошибка удаления: ' + error.message);
+          return;
+      }
+
+      // Убираем room_id из localStorage
+      const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
+      const filtered = savedRooms.filter(r => r !== currentRoomId);
+      localStorage.setItem('savedRooms', JSON.stringify(filtered));
+
+      document.getElementById('groupSettingsModal').style.display = 'none';
+      document.getElementById('backBtn').click();
   };
 </script>
 
