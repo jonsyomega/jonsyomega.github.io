@@ -415,35 +415,24 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
       appHeader.style.display = 'flex'; 
       userEmail.textContent = currentUserName;
 
-                 loadRecentChats();
+      loadRecentChats();
       setupGlobalListener();
       setupPresence();
       
       await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 
-      // --- FCM token ---
-      try {
-        const permission = await Notification.requestPermission();
-        if (permission === 'granted') {
-          const { messaging, getToken } = window.firebaseMessaging;
-          const fcmToken = await getToken(messaging, { vapidKey: 'ВАШ_VAPID_KEY' });
-          if (fcmToken) {
-            await supabase.from('push_tokens').upsert({
-              user_id: currentUser.id,
-              token: fcmToken
-            });
-            console.log('FCM token saved');
-          }
-        }
-      } catch (e) {
-        console.error('FCM token error:', e);
-      }
-      // --- /FCM token ---
-
-      if (heartbeatInterval) clearInterval(heartbeatInterval);
       heartbeatInterval = setInterval(async () => {
-          if (currentUser) await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
-      }, 15000);
+    if (currentUser) await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
+}, 15000);
+    } else {
+      currentUser = null; currentUserName = ''; currentUserAvatar = ''; onlineUsers.clear();
+      loginBox.style.display = 'block'; appContainer.style.display = 'none';
+      chatScreen.style.display = 'none'; contactsScreen.style.display = 'block';
+      contactsList.innerHTML = '';
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
+    }
+  });
+
   // --- ПРОФИЛЬ ---
   document.getElementById('profileBtn').onclick = () => {
       document.getElementById('profileModal').style.display = 'flex';
