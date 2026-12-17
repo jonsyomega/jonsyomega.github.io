@@ -287,18 +287,27 @@
     </div>
   </div>
 
-  <div id="groupSettingsModal" class="modal">
+    <div id="groupSettingsModal" class="modal">
     <div class="modal-content">
-      <h2 style="margin-bottom: 15px; font-size: 20px;">Участники группы</h2>
+      <h2 id="groupSettingsTitle" style="margin-bottom: 15px; font-size: 20px;">Участники группы</h2>
+
+      <!-- Для группы -->
       <div id="groupMembersList" style="max-height: 250px; overflow-y: auto; margin-bottom: 20px;"></div>
+
+      <!-- Для личного чата -->
+      <div id="contactProfileBox" style="display: none; text-align: center; margin-bottom: 20px;">
+        <div id="contactProfileAvatar" class="profile-avatar-big">?</div>
+        <div id="contactProfileName" style="font-size: 18px; font-weight: 600; margin-bottom: 6px;"></div>
+        <div id="contactProfileEmail" style="font-size: 13px; color: #8a8f98; margin-bottom: 6px;"></div>
+        <div id="contactProfileLastSeen" style="font-size: 13px; color: #8a8f98;"></div>
+      </div>
+
       <div class="modal-btn-group">
         <button id="deleteGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important;">Удалить группу</button>
         <button id="closeGroupSettingsBtn" class="btn-action">Готово</button>
       </div>
     </div>
   </div>
-
-</div>
 
 <script type="module">
   import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -657,22 +666,30 @@ updateOnlineUI();
   };
 
   // --- УПРАВЛЕНИЕ ГРУППОЙ ---
-    document.getElementById('groupSettingsBtn').onclick = async () => {
+      document.getElementById('groupSettingsBtn').onclick = async () => {
       const isGroup = currentReceiverLastSeen === 'group' || (currentRoomId && currentRoomId.length === 36 && !currentRoomId.includes('_'));
 
+      const titleEl = document.getElementById('groupSettingsTitle');
+      const membersList = document.getElementById('groupMembersList');
+      const profileBox = document.getElementById('contactProfileBox');
+      const deleteBtn = document.getElementById('deleteGroupBtn');
+
       if (isGroup) {
-          // Логика для группы
+          titleEl.textContent = 'Участники группы';
+          membersList.style.display = 'block';
+          profileBox.style.display = 'none';
+          deleteBtn.style.display = 'none';
+
           document.getElementById('groupSettingsModal').style.display = 'flex';
-          const list = document.getElementById('groupMembersList');
-          list.innerHTML = 'Загрузка...';
+          membersList.innerHTML = 'Загрузка...';
 
           const { data: members, error } = await supabase.rpc('get_group_members', { gid: currentRoomId });
-          if (error || !members) { list.innerHTML = 'Ошибка загрузки'; return; }
+          if (error || !members) { membersList.innerHTML = 'Ошибка загрузки'; return; }
 
           const { data: groupInfo } = await supabase.from('groups').select('created_by').eq('id', currentRoomId).single();
           const isCreator = groupInfo && groupInfo.created_by === currentUser.id;
 
-          list.innerHTML = '';
+          membersList.innerHTML = '';
           members.forEach(m => {
               const div = document.createElement('div');
               div.style.display = 'flex';
@@ -699,13 +716,38 @@ updateOnlineUI();
                   };
                   div.appendChild(btn);
               }
-              list.appendChild(div);
+              membersList.appendChild(div);
           });
 
-          document.getElementById('deleteGroupBtn').style.display = isCreator ? 'block' : 'none';
+          deleteBtn.style.display = isCreator ? 'block' : 'none';
       } else {
-          // Логика для личного чата
-          alert('Настройки личного чата: скоро здесь будет профиль собеседника, очистка истории и т.д.');
+          // Личный чат — профиль собеседника
+          titleEl.textContent = 'Профиль собеседника';
+          membersList.style.display = 'none';
+          profileBox.style.display = 'block';
+          deleteBtn.style.display = 'none';
+
+          document.getElementById('groupSettingsModal').style.display = 'flex';
+
+          const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: currentReceiverId });
+          if (profileData && profileData.length > 0) {
+              const p = profileData[0];
+              const name = p.name || p.email;
+              const avatar = p.avatar_url;
+
+              const avatarEl = document.getElementById('contactProfileAvatar');
+              if (avatar) {
+                  avatarEl.style.backgroundImage = `url(${avatar})`;
+                  avatarEl.textContent = '';
+              } else {
+                  avatarEl.style.backgroundImage = 'none';
+                  avatarEl.textContent = name.charAt(0).toUpperCase();
+              }
+
+              document.getElementById('contactProfileName').textContent = name;
+              document.getElementById('contactProfileEmail').textContent = p.email || '';
+              document.getElementById('contactProfileLastSeen').textContent = p.last_seen ? 'был(а) ' + formatLastSeen(p.last_seen) : 'не в сети';
+          }
       }
   };
 
