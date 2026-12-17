@@ -439,10 +439,10 @@
               serviceWorkerRegistration: swRegistration
             });
             if (fcmToken) {
-              await supabase.from('push_tokens').upsert({
-                user_id: currentUser.id,
-                token: fcmToken
-              });
+             await supabase.from('push_tokens').upsert({
+  user_id: currentUser.id,
+  token: fcmToken
+}, { onConflict: 'user_id,token' });
               console.log('FCM token saved');
             }
           } else {
