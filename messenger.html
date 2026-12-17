@@ -629,8 +629,12 @@
     }
     
     chatSubstatus.classList.remove('typing');
-    document.getElementById('deleteGroupBtn').style.display = 'none';
-    updateOnlineUI();
+document.getElementById('deleteGroupBtn').style.display = 'none';
+
+// Показывать шестерёнку всегда
+document.getElementById('groupSettingsBtn').style.display = 'block';
+
+updateOnlineUI();
     
     contactsScreen.style.display = 'none';
     appHeader.style.display = 'none'; 
@@ -653,48 +657,56 @@
   };
 
   // --- УПРАВЛЕНИЕ ГРУППОЙ ---
-  document.getElementById('groupSettingsBtn').onclick = async () => {
-      document.getElementById('groupSettingsModal').style.display = 'flex';
-      const list = document.getElementById('groupMembersList');
-      list.innerHTML = 'Загрузка...';
-      
-      const { data: members, error } = await supabase.rpc('get_group_members', { gid: currentRoomId });
-      if (error || !members) { list.innerHTML = 'Ошибка загрузки'; return; }
-      
-      const { data: groupInfo } = await supabase.from('groups').select('created_by').eq('id', currentRoomId).single();
-      const isCreator = groupInfo && groupInfo.created_by === currentUser.id;
-      
-      list.innerHTML = '';
-      members.forEach(m => {
-          const div = document.createElement('div');
-          div.style.display = 'flex';
-          div.style.justifyContent = 'space-between';
-          div.style.alignItems = 'center';
-          div.style.padding = '10px 0';
-          div.style.borderBottom = '1px solid #262b36';
-          
-          div.innerHTML = `<span>${m.name} ${m.is_creator ? '(Создатель)' : ''}</span>`;
-          
-          if (isCreator && !m.is_creator) {
-              const btn = document.createElement('button');
-              btn.textContent = 'Удалить';
-              btn.style.background = '#ff3b30';
-              btn.style.color = '#fff';
-              btn.style.border = 'none';
-              btn.style.padding = '5px 10px';
-              btn.style.borderRadius = '5px';
-              btn.onclick = async () => {
-                  if (confirm(`Удалить ${m.name} из группы?`)) {
-                      await supabase.rpc('remove_group_member', { gid: currentRoomId, uid_to_remove: m.user_id });
-                      document.getElementById('groupSettingsBtn').click(); 
-                  }
-              };
-              div.appendChild(btn);
-          }
-          list.appendChild(div);
-      });
-      
-      document.getElementById('deleteGroupBtn').style.display = isCreator ? 'block' : 'none';
+    document.getElementById('groupSettingsBtn').onclick = async () => {
+      const isGroup = currentReceiverLastSeen === 'group' || (currentRoomId && currentRoomId.length === 36 && !currentRoomId.includes('_'));
+
+      if (isGroup) {
+          // Логика для группы
+          document.getElementById('groupSettingsModal').style.display = 'flex';
+          const list = document.getElementById('groupMembersList');
+          list.innerHTML = 'Загрузка...';
+
+          const { data: members, error } = await supabase.rpc('get_group_members', { gid: currentRoomId });
+          if (error || !members) { list.innerHTML = 'Ошибка загрузки'; return; }
+
+          const { data: groupInfo } = await supabase.from('groups').select('created_by').eq('id', currentRoomId).single();
+          const isCreator = groupInfo && groupInfo.created_by === currentUser.id;
+
+          list.innerHTML = '';
+          members.forEach(m => {
+              const div = document.createElement('div');
+              div.style.display = 'flex';
+              div.style.justifyContent = 'space-between';
+              div.style.alignItems = 'center';
+              div.style.padding = '10px 0';
+              div.style.borderBottom = '1px solid #262b36';
+
+              div.innerHTML = `<span>${m.name} ${m.is_creator ? '(Создатель)' : ''}</span>`;
+
+              if (isCreator && !m.is_creator) {
+                  const btn = document.createElement('button');
+                  btn.textContent = 'Удалить';
+                  btn.style.background = '#ff3b30';
+                  btn.style.color = '#fff';
+                  btn.style.border = 'none';
+                  btn.style.padding = '5px 10px';
+                  btn.style.borderRadius = '5px';
+                  btn.onclick = async () => {
+                      if (confirm(`Удалить ${m.name} из группы?`)) {
+                          await supabase.rpc('remove_group_member', { gid: currentRoomId, uid_to_remove: m.user_id });
+                          document.getElementById('groupSettingsBtn').click();
+                      }
+                  };
+                  div.appendChild(btn);
+              }
+              list.appendChild(div);
+          });
+
+          document.getElementById('deleteGroupBtn').style.display = isCreator ? 'block' : 'none';
+      } else {
+          // Логика для личного чата
+          alert('Настройки личного чата: скоро здесь будет профиль собеседника, очистка истории и т.д.');
+      }
   };
 
   document.getElementById('closeGroupSettingsBtn').onclick = () => {
