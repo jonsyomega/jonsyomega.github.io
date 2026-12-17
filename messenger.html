@@ -555,7 +555,7 @@
                 </div>
                 <div class="contact-info"><div class="contact-name">${g.name}</div></div>
               `;
-              div.onclick = () => openChat(g.id, g.name, 'group');
+              div.onclick = () => openChat(g.id, g.name, 'group', true);
               fragment.appendChild(div);
           });
       }
@@ -611,13 +611,13 @@
     } catch (err) { console.error(err); } finally { isLoadingChats = false; }
   }
 
-  async function openChat(receiverId, receiverName, lastSeen = null) {
-    if (lastSeen === 'group') {
-        currentRoomId = receiverId; // для группы room_id = ID группы
-    } else {
-        const ids = [currentUser.id, receiverId].sort();
-        currentRoomId = `${ids[0]}_${ids[1]}`;
-    }
+  async function openChat(receiverId, receiverName, lastSeen = null, isGroup = false) {
+  if (isGroup || lastSeen === 'group') {
+    currentRoomId = receiverId;
+  } else {
+    const ids = [currentUser.id, receiverId].sort();
+    currentRoomId = `${ids[0]}_${ids[1]}`;
+  }
 
     chatTitle.textContent = receiverName;
     currentReceiverId = receiverId;
