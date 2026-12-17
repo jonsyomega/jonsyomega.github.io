@@ -427,36 +427,26 @@
       
       await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 
-      // --- FCM token ---
+           // --- FCM token ---
       try {
         const permission = await Notification.requestPermission();
         if (permission === 'granted') {
-          cconst { messaging, getToken } = window.firebaseMessaging;
-
-// Получаем уже зарегистрированный service-worker.js
-const swRegistration = await navigator.serviceWorker.getRegistration('/');
-
-if (swRegistration) {
-  const fcmToken = await getToken(messaging, {
-    vapidKey: 'BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8',
-    serviceWorkerRegistration: swRegistration
-  });
-  if (fcmToken) {
-    await supabase.from('push_tokens').upsert({
-      user_id: currentUser.id,
-      token: fcmToken
-    });
-    console.log('FCM token saved');
-  }
-} else {
-  console.error('Service Worker не найден. Убедитесь, что service-worker.js зарегистрирован.');
-}
-          if (fcmToken) {
-            await supabase.from('push_tokens').upsert({
-              user_id: currentUser.id,
-              token: fcmToken
+          const { messaging, getToken } = window.firebaseMessaging;
+          const swRegistration = await navigator.serviceWorker.getRegistration('/');
+          if (swRegistration) {
+            const fcmToken = await getToken(messaging, {
+              vapidKey: 'BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8',
+              serviceWorkerRegistration: swRegistration
             });
-            console.log('FCM token saved');
+            if (fcmToken) {
+              await supabase.from('push_tokens').upsert({
+                user_id: currentUser.id,
+                token: fcmToken
+              });
+              console.log('FCM token saved');
+            }
+          } else {
+            console.error('Service Worker не найден');
           }
         }
       } catch (e) {
