@@ -301,6 +301,8 @@
         <div id="contactProfileEmail" style="font-size: 13px; color: #8a8f98; margin-bottom: 6px;"></div>
         <div id="contactProfileLastSeen" style="font-size: 13px; color: #8a8f98;"></div>
       </div>
+        <button id="clearChatBtn" style="margin-top: 15px; padding: 10px 16px; background: transparent; border: 1px solid #ff3b30; color: #ff3b30; border-radius: 8px; cursor: pointer; font-size: 14px;">Очистить историю</button>
+      </div>
 
       <div class="modal-btn-group">
         <button id="deleteGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important;">Удалить группу</button>
@@ -1199,6 +1201,23 @@ updateOnlineUI();
       supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
     }
   });
+    document.getElementById('clearChatBtn').onclick = async () => {
+      if (!currentRoomId || !currentUser) return;
+      if (!confirm('Очистить историю чата? Сообщения будут удалены для обоих участников.')) return;
+
+      const { error } = await supabase
+          .from('messages')
+          .delete()
+          .eq('room_id', currentRoomId);
+
+      if (error) {
+          alert('Ошибка очистки: ' + error.message);
+          return;
+      }
+
+      document.getElementById('groupSettingsModal').style.display = 'none';
+      messagesEl.innerHTML = '';
+  };
 </script>
 
 <script>
