@@ -256,6 +256,7 @@
         </svg>
       </button>
     </div>
+        <div id="mentionDropdown" style="display: none; position: absolute; bottom: 70px; left: 12px; right: 12px; max-height: 200px; overflow-y: auto; background: #1f252f; border: 1px solid #262b36; border-radius: 10px; z-index: 20;"></div>
   </div>
 
   <div id="groupModal" class="modal">
@@ -669,6 +670,7 @@ updateOnlineUI();
     
     loadMessages();
     markMessagesAsRead();
+    loadMentionUsers();
 
     await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
   }
@@ -1125,8 +1127,7 @@ updateOnlineUI();
       let fileName = msg.file_name || 'Файл';
       contentHtml = `${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else {
-      contentHtml = `${replyHtml}${msg.text}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
-    }
+      contentHtml = `${replyHtml}${highlightMentions(msg.text)}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     div.innerHTML = contentHtml;
 
     const reactEl = div.querySelector('.add-reaction-btn');
@@ -1342,7 +1343,66 @@ updateOnlineUI();
 
       document.getElementById('groupSettingsModal').style.display = 'none';
       document.getElementById('backBtn').click();
-  };
+  };\
+    // === Упоминания ===
+  let mentionUsers = [];
+
+  async function loadMentionUsers() {
+      if (!currentRoomId || currentReceiverLastSeen !== 'group') return;
+      const { data: members } = await supabase.rpc('get_group_members', { gid: currentRoomId });
+      if (!members) return;
+      const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, name, email, username')
+          .in('id', members.map(m => m.user_id));
+      mentionUsers = profiles || [];
+  }
+
+  function showMentionDropdown(query) {
+      const dropdown = document.getElementById('mentionDropdown');
+      const filtered = mentionUsers.filter(u => {
+          const uname = (u.username || u.name || u.email || '').toLowerCase();
+          return uname.includes(query.toLowerCase());
+      });
+      if (filtered.length === 0) {
+          dropdown.style.display = 'none';
+          return;
+      }
+      dropdown.innerHTML = '';
+      filtered.forEach((u) => {
+          const div = document.createElement('div');
+          div.style.padding = '8px 12px';
+          div.style.cursor = 'pointer';
+          div.style.borderBottom = '1px solid #262b36';
+          div.textContent = '@' + (u.username || u.name || u.email);
+          div.onclick = () => {
+              const input = document.getElementById('messageInput');
+              const value = input.value;
+              const atIndex = value.lastIndexOf('@');
+              input.value = value.slice(0, atIndex) + '@' + (u.username || u.name || u.email) + ' ';
+              dropdown.style.display = 'none';
+              input.focus();
+          };
+          dropdown.appendChild(div);
+      });
+      dropdown.style.display = 'block';
+  }
+
+  messageInput.addEventListener('input', () => {
+      const value = messageInput.value;
+      const atIndex = value.lastIndexOf('@');
+      if (atIndex !== -1 && !value.slice(atIndex).includes(' ')) {
+          const query = value.slice(atIndex + 1);
+          showMentionDropdown(query);
+      } else {
+          document.getElementById('mentionDropdown').style.display = 'none';
+      }
+  });
+
+  function highlightMentions(text) {
+      if (!text) return '';
+      return text.replace(/@([\w.-]+)/g, '<span style="color: #ff7a00; font-weight: 600;">@$1</span>');
+  }
 </script>
 </body>
 </html>
