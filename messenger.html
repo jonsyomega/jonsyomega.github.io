@@ -292,7 +292,20 @@
       <h2 id="groupSettingsTitle" style="margin-bottom: 15px; font-size: 20px;">Участники группы</h2>
 
       <!-- Для группы -->
-      <div id="groupMembersList" style="max-height: 250px; overflow-y: auto; margin-bottom: 20px;"></div>
+            <!-- Для группы -->
+      <div id="groupMembersList" style="max-height: 250px; overflow-y: auto; margin-bottom: 10px;"></div>
+
+      <div id="groupRenameBlock" style="display: none; margin-bottom: 15px;">
+        <input id="groupRenameInput" type="text" placeholder="Новое название группы" style="width: 100%; padding: 10px; background: #0f1115; border: 1px solid #262b36; border-radius: 8px; color: #fff; font-size: 14px; margin-bottom: 8px;">
+        <button id="renameGroupBtn" style="width: 100%; padding: 10px; background: #22c55e; border: none; border-radius: 8px; color: #000; font-weight: 600; cursor: pointer;">Переименовать</button>
+      </div>
+
+      <div id="groupAddMemberBlock" style="display: none; margin-bottom: 15px;">
+        <select id="groupAddMemberSelect" style="width: 100%; padding: 10px; background: #0f1115; border: 1px solid #262b36; border-radius: 8px; color: #fff; font-size: 14px; margin-bottom: 8px;">
+          <option value="">Выберите пользователя...</option>
+        </select>
+        <button id="addMemberBtn" style="width: 100%; padding: 10px; background: #22c55e; border: none; border-radius: 8px; color: #000; font-weight: 600; cursor: pointer;">Добавить в группу</button>
+      </div>
 
       <<!-- Для личного чата -->
       <div id="contactProfileBox" style="display: none; text-align: center; margin-bottom: 20px;">
@@ -304,8 +317,9 @@
         <button id="deleteChatBtn" style="margin-top: 10px; padding: 10px 16px; background: transparent; border: 1px solid #ff3b30; color: #ff3b30; border-radius: 8px; cursor: pointer; font-size: 14px;">Удалить чат</button>
       </div>
 
-      <div class="modal-btn-group">
+            <div class="modal-btn-group">
         <button id="deleteGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important;">Удалить группу</button>
+        <button id="leaveGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important; display: none;">Выйти из группы</button>
         <button id="closeGroupSettingsBtn" class="btn-action">Готово</button>
       </div>
     </div>
