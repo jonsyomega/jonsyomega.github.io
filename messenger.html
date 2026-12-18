@@ -737,6 +737,31 @@ updateOnlineUI();
           });
 
           deleteBtn.style.display = isCreator ? 'block' : 'none';
+          const renameBlock = document.getElementById('groupRenameBlock');
+          const addBlock = document.getElementById('groupAddMemberBlock');
+          const leaveBtn = document.getElementById('leaveGroupBtn');
+
+          renameBlock.style.display = isCreator ? 'block' : 'none';
+          addBlock.style.display = isCreator ? 'block' : 'none';
+          leaveBtn.style.display = isCreator ? 'none' : 'block';
+
+          const { data: groupFull } = await supabase.from('groups').select('name').eq('id', currentRoomId).single();
+          document.getElementById('groupRenameInput').value = groupFull?.name || '';
+
+          const { data: allProfiles } = await supabase.from('profiles').select('*');
+          const memberIds = members.map(m => m.user_id);
+          const select = document.getElementById('groupAddMemberSelect');
+          select.innerHTML = '<option value="">Выберите пользователя...</option>';
+          if (allProfiles) {
+              allProfiles.forEach(p => {
+                  if (!memberIds.includes(p.id)) {
+                      const opt = document.createElement('option');
+                      opt.value = p.id;
+                      opt.textContent = p.name || p.email;
+                      select.appendChild(opt);
+                  }
+              });
+          }
       } else {
           // Личный чат — профиль собеседника
           titleEl.textContent = 'Профиль собеседника';
@@ -1271,6 +1296,53 @@ updateOnlineUI();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
   }
+    // Переименовать группу
+  document.getElementById('renameGroupBtn').onclick = async () => {
+      const newName = document.getElementById('groupRenameInput').value.trim();
+      if (!newName) return alert('Введите название');
+
+      const { error } = await supabase
+          .from('groups')
+          .update({ name: newName })
+          .eq('id', currentRoomId);
+
+      if (error) { alert('Ошибка: ' + error.message); return; }
+
+      chatTitle.textContent = newName;
+      alert('Группа переименована');
+      document.getElementById('groupSettingsBtn').click();
+  };
+
+  // Добавить участника
+  document.getElementById('addMemberBtn').onclick = async () => {
+      const userId = document.getElementById('groupAddMemberSelect').value;
+      if (!userId) return alert('Выберите пользователя');
+
+      const { error } = await supabase
+          .from('group_members')
+          .insert({ group_id: currentRoomId, user_id: userId });
+
+      if (error) { alert('Ошибка: ' + error.message); return; }
+
+      alert('Участник добавлен');
+      document.getElementById('groupSettingsBtn').click();
+  };
+
+  // Выйти из группы
+  document.getElementById('leaveGroupBtn').onclick = async () => {
+      if (!confirm('Выйти из группы?')) return;
+
+      const { error } = await supabase
+          .from('group_members')
+          .delete()
+          .eq('group_id', currentRoomId)
+          .eq('user_id', currentUser.id);
+
+      if (error) { alert('Ошибка: ' + error.message); return; }
+
+      document.getElementById('groupSettingsModal').style.display = 'none';
+      document.getElementById('backBtn').click();
+  };
 </script>
 </body>
 </html>
