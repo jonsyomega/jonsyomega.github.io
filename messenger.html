@@ -577,27 +577,37 @@
           const myGroupIds = myMemberships.map(m => m.group_id);
           const myGroups = allGroups.filter(g => myGroupIds.includes(g.id));
 
-              for (const g of myGroups) {
-        const { count } = await supabase
-            .from('messages')
-            .select('*', { count: 'exact', head: true })
-            .eq('room_id', g.id)
-            .neq('uid', currentUser.id)
-            .eq('is_read', false);
+          // Один запрос для всех групп — непрочитанные
+          const groupIds = myGroups.map(g => g.id);
+          let groupUnreadCounts = {};
+          if (groupIds.length > 0) {
+              const { data: unreadData } = await supabase
+                  .from('messages')
+                  .select('room_id')
+                  .in('room_id', groupIds)
+                  .neq('uid', currentUser.id)
+                  .eq('is_read', false);
+              if (unreadData) {
+                  unreadData.forEach(m => groupUnreadCounts[m.room_id] = (groupUnreadCounts[m.room_id] || 0) + 1);
+              }
+          }
 
-        const div = document.createElement('div');
-        div.className = 'contact-item';
-        div.dataset.email = 'group';
-        div.innerHTML = `
-          <div class="avatar-wrapper">
-            <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
-          </div>
-          <div class="contact-info"><div class="contact-name">${g.name}</div></div>
-          ${count > 0 ? `<div class="unread-badge">${count}</div>` : ''}
-        `;
-        div.onclick = () => openChat(g.id, g.name, 'group', true);
-        fragment.appendChild(div);
-    }
+          for (const g of myGroups) {
+              const count = groupUnreadCounts[g.id] || 0;
+
+              const div = document.createElement('div');
+              div.className = 'contact-item';
+              div.dataset.email = 'group';
+              div.innerHTML = `
+                <div class="avatar-wrapper">
+                  <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
+                </div>
+                <div class="contact-info"><div class="contact-name">${g.name}</div></div>
+                ${count > 0 ? `<div class="unread-badge">${count}</div>` : ''}
+              `;
+              div.onclick = () => openChat(g.id, g.name, 'group', true);
+              fragment.appendChild(div);
+          }
       }
 
       const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
@@ -1169,13 +1179,14 @@
         }
         reactionsHtml += `</div>`;
     }
+    const textWithMentions = currentReceiverLastSeen === 'group' ? highlightMentions(msg.text) : msg.text;
     if (msg.message_type === 'image') {
       contentHtml = `${authorHtml}${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else if (msg.message_type === 'file') {
       let fileName = msg.file_name || 'Файл';
       contentHtml = `${authorHtml}${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else {
-      contentHtml = `${authorHtml}${replyHtml}${highlightMentions(msg.text)}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      contentHtml = `${authorHtml}${replyHtml}${textWithMentions}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     }
     div.innerHTML = contentHtml;
 
