@@ -256,7 +256,8 @@
         </svg>
       </button>
     </div>
-        <div id="mentionDropdown" style="display: none; position: absolute; bottom: 70px; left: 12px; right: 12px; max-height: 200px; overflow-y: auto; background: #1f252f; border: 1px solid #262b36; border-radius: 10px; z-index: 20;"></div>
+
+    <div id="mentionDropdown" style="display: none; position: absolute; bottom: 70px; left: 12px; right: 12px; max-height: 200px; overflow-y: auto; background: #1f252f; border: 1px solid #262b36; border-radius: 10px; z-index: 20;"></div>
   </div>
 
   <div id="groupModal" class="modal">
@@ -288,12 +289,10 @@
     </div>
   </div>
 
-    <div id="groupSettingsModal" class="modal">
+  <div id="groupSettingsModal" class="modal">
     <div class="modal-content">
       <h2 id="groupSettingsTitle" style="margin-bottom: 15px; font-size: 20px;">Участники группы</h2>
 
-      <!-- Для группы -->
-            <!-- Для группы -->
       <div id="groupMembersList" style="max-height: 250px; overflow-y: auto; margin-bottom: 10px;"></div>
 
       <div id="groupRenameBlock" style="display: none; margin-bottom: 15px;">
@@ -308,7 +307,6 @@
         <button id="addMemberBtn" style="width: 100%; padding: 10px; background: #22c55e; border: none; border-radius: 8px; color: #000; font-weight: 600; cursor: pointer;">Добавить в группу</button>
       </div>
 
-      <<!-- Для личного чата -->
       <div id="contactProfileBox" style="display: none; text-align: center; margin-bottom: 20px;">
         <div id="contactProfileAvatar" class="profile-avatar-big">?</div>
         <div id="contactProfileName" style="font-size: 18px; font-weight: 600; margin-bottom: 6px;"></div>
@@ -318,13 +316,14 @@
         <button id="deleteChatBtn" style="margin-top: 10px; padding: 10px 16px; background: transparent; border: 1px solid #ff3b30; color: #ff3b30; border-radius: 8px; cursor: pointer; font-size: 14px;">Удалить чат</button>
       </div>
 
-            <div class="modal-btn-group">
+      <div class="modal-btn-group">
         <button id="deleteGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important;">Удалить группу</button>
         <button id="leaveGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important; display: none;">Выйти из группы</button>
         <button id="closeGroupSettingsBtn" class="btn-action">Готово</button>
       </div>
     </div>
   </div>
+</div>
 
 <script type="module">
   import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -374,6 +373,7 @@
   let typingHideTimer = null;
   let heartbeatInterval = null;
   let onlineUsers = new Set();
+  let mentionUsers = [];
 
   const loginBox = document.getElementById('loginBox');
   const appContainer = document.getElementById('appContainer');
@@ -453,7 +453,6 @@
       
       await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 
-           // --- FCM token ---
       try {
         const permission = await Notification.requestPermission();
         if (permission === 'granted') {
@@ -478,7 +477,6 @@
       } catch (e) {
         console.error('FCM token error:', e);
       }
-      // --- /FCM token ---
 
       if (heartbeatInterval) clearInterval(heartbeatInterval);
       heartbeatInterval = setInterval(async () => {
@@ -595,7 +593,7 @@
           });
 
           const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
-const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms])];
+          const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms])];
           
           for (const room of uniqueRooms) {
             const otherUserId = room.split('_').find(id => id !== currentUser.id);
@@ -656,12 +654,10 @@ const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms]
     }
     
     chatSubstatus.classList.remove('typing');
-document.getElementById('deleteGroupBtn').style.display = 'none';
+    document.getElementById('deleteGroupBtn').style.display = 'none';
+    document.getElementById('groupSettingsBtn').style.display = 'block';
 
-// Показывать шестерёнку всегда
-document.getElementById('groupSettingsBtn').style.display = 'block';
-
-updateOnlineUI();
+    updateOnlineUI();
     
     contactsScreen.style.display = 'none';
     appHeader.style.display = 'none'; 
@@ -685,7 +681,7 @@ updateOnlineUI();
   };
 
   // --- УПРАВЛЕНИЕ ГРУППОЙ ---
-      document.getElementById('groupSettingsBtn').onclick = async () => {
+  document.getElementById('groupSettingsBtn').onclick = async () => {
       const isGroup = currentReceiverLastSeen === 'group' || (currentRoomId && currentRoomId.length === 36 && !currentRoomId.includes('_'));
 
       const titleEl = document.getElementById('groupSettingsTitle');
@@ -765,11 +761,14 @@ updateOnlineUI();
               });
           }
       } else {
-          // Личный чат — профиль собеседника
           titleEl.textContent = 'Профиль собеседника';
           membersList.style.display = 'none';
           profileBox.style.display = 'block';
           deleteBtn.style.display = 'none';
+
+          document.getElementById('groupRenameBlock').style.display = 'none';
+          document.getElementById('groupAddMemberBlock').style.display = 'none';
+          document.getElementById('leaveGroupBtn').style.display = 'none';
 
           document.getElementById('groupSettingsModal').style.display = 'flex';
 
@@ -1091,6 +1090,11 @@ updateOnlineUI();
     document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
   });
 
+  function highlightMentions(text) {
+      if (!text) return '';
+      return text.replace(/@([\w.-]+)/g, '<span style="color: #ff7a00; font-weight: 600;">@$1</span>');
+  }
+
   function renderMessage(msg) {
     const div = document.createElement('div');
     div.className = 'message ' + (msg.uid === currentUser.id ? 'mine' : 'other');
@@ -1128,6 +1132,7 @@ updateOnlineUI();
       contentHtml = `${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else {
       contentHtml = `${replyHtml}${highlightMentions(msg.text)}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+    }
     div.innerHTML = contentHtml;
 
     const reactEl = div.querySelector('.add-reaction-btn');
@@ -1242,7 +1247,7 @@ updateOnlineUI();
       supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
     }
   });
-      // Очистить историю (чат остаётся в списке)
+
   document.getElementById('clearChatBtn').onclick = async () => {
       if (!currentRoomId || !currentUser) return;
       if (!confirm('Очистить историю чата? Сообщения будут удалены для обоих участников.')) return;
@@ -1257,7 +1262,6 @@ updateOnlineUI();
           return;
       }
 
-      // Сохраняем room_id в localStorage, чтобы чат остался в списке
       const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
       if (!savedRooms.includes(currentRoomId)) {
           savedRooms.push(currentRoomId);
@@ -1268,7 +1272,6 @@ updateOnlineUI();
       messagesEl.innerHTML = '';
   };
 
-  // Удалить чат (убирает из списка)
   document.getElementById('deleteChatBtn').onclick = async () => {
       if (!currentRoomId || !currentUser) return;
       if (!confirm('Удалить чат? Сообщения будут удалены, чат исчезнет из списка.')) return;
@@ -1283,7 +1286,6 @@ updateOnlineUI();
           return;
       }
 
-      // Убираем room_id из localStorage
       const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
       const filtered = savedRooms.filter(r => r !== currentRoomId);
       localStorage.setItem('savedRooms', JSON.stringify(filtered));
@@ -1291,13 +1293,8 @@ updateOnlineUI();
       document.getElementById('groupSettingsModal').style.display = 'none';
       document.getElementById('backBtn').click();
   };
-</script>
 
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
-  }
-    // Переименовать группу
+  // Переименовать группу
   document.getElementById('renameGroupBtn').onclick = async () => {
       const newName = document.getElementById('groupRenameInput').value.trim();
       if (!newName) return alert('Введите название');
@@ -1343,10 +1340,9 @@ updateOnlineUI();
 
       document.getElementById('groupSettingsModal').style.display = 'none';
       document.getElementById('backBtn').click();
-  };\
-    // === Упоминания ===
-  let mentionUsers = [];
+  };
 
+  // === Упоминания ===
   async function loadMentionUsers() {
       if (!currentRoomId || currentReceiverLastSeen !== 'group') return;
       const { data: members } = await supabase.rpc('get_group_members', { gid: currentRoomId });
@@ -1398,10 +1394,11 @@ updateOnlineUI();
           document.getElementById('mentionDropdown').style.display = 'none';
       }
   });
+</script>
 
-  function highlightMentions(text) {
-      if (!text) return '';
-      return text.replace(/@([\w.-]+)/g, '<span style="color: #ff7a00; font-weight: 600;">@$1</span>');
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
   }
 </script>
 </body>
