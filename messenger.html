@@ -112,6 +112,10 @@
   .message { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.4; word-wrap: break-word; position: relative; }
   .message.mine { align-self: flex-end; background: #ff7a00; color: #000; cursor: pointer; }
   .message.other { align-self: flex-start; background: #262b36; color: #fff; }
+    .message.group-other {
+    background: #262b36;
+    border-left: 3px solid #ff7a00;
+  }
   .message .time { font-size: 10px; opacity: .6; display: inline-block; margin-left: 8px; float: right; margin-top: 4px; }
   .edit-icon { cursor: pointer; margin-left: 6px; font-size: 12px; opacity: 0.6; float: right; margin-top: 3px;}
   .message .checks { font-size: 12px; margin-left: 4px; color: rgba(0,0,0,0.4); font-weight: bold; }
@@ -1098,6 +1102,19 @@
   function renderMessage(msg) {
     const div = document.createElement('div');
     div.className = 'message ' + (msg.uid === currentUser.id ? 'mine' : 'other');
+            if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
+        div.classList.add('group-other');
+    }
+        // Для групп показываем имя автора (если сообщение не моё)
+    if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
+        const authorEl = document.createElement('div');
+        authorEl.style.fontSize = '12px';
+        authorEl.style.fontWeight = '600';
+        authorEl.style.color = '#ff7a00';
+        authorEl.style.marginBottom = '4px';
+        authorEl.textContent = msg.author;
+        div.appendChild(authorEl);
+    }
     div.id = `msg-${msg.id}`;
     let timeStr = '';
     if (msg.created_at) {
@@ -1108,6 +1125,10 @@
     if (msg.uid === currentUser.id) checksHtml = msg.is_read ? `<span class="checks read">✓✓</span>` : `<span class="checks">✓</span>`;
     let contentHtml = '';
     let replyHtml = '';
+        let authorHtml = '';
+    if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
+        authorHtml = `<div style="font-size:12px; font-weight:600; color:#ff7a00; margin-bottom:4px;">${msg.author}</div>`;
+    }
     if (msg.reply_to_id && msg.reply_to_text) {
       replyHtml = `<div class="quoted-msg"><span class="quoted-author">${msg.reply_to_author}</span><span>${msg.reply_to_text}</span></div>`;
     }
@@ -1126,12 +1147,11 @@
         reactionsHtml += `</div>`;
     }
     if (msg.message_type === 'image') {
-      contentHtml = `${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      contentHtml = `${authorHtml}${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else if (msg.message_type === 'file') {
-      let fileName = msg.file_name || 'Файл';
-      contentHtml = `${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      let fileName = msg.file_name || 'Файл';contentHtml = `${authorHtml}${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else {
-      contentHtml = `${replyHtml}${highlightMentions(msg.text)}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+     contentHtml = `${authorHtml}${replyHtml}${highlightMentions(msg.text)}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     }
     div.innerHTML = contentHtml;
 
