@@ -577,19 +577,27 @@
           const myGroupIds = myMemberships.map(m => m.group_id);
           const myGroups = allGroups.filter(g => myGroupIds.includes(g.id));
 
-          myGroups.forEach(g => {
-              const div = document.createElement('div');
-              div.className = 'contact-item';
-              div.dataset.email = 'group';
-              div.innerHTML = `
-                <div class="avatar-wrapper">
-                  <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
-                </div>
-                <div class="contact-info"><div class="contact-name">${g.name}</div></div>
-              `;
-              div.onclick = () => openChat(g.id, g.name, 'group', true);
-              fragment.appendChild(div);
-          });
+              for (const g of myGroups) {
+        const { count } = await supabase
+            .from('messages')
+            .select('*', { count: 'exact', head: true })
+            .eq('room_id', g.id)
+            .neq('uid', currentUser.id)
+            .eq('is_read', false);
+
+        const div = document.createElement('div');
+        div.className = 'contact-item';
+        div.dataset.email = 'group';
+        div.innerHTML = `
+          <div class="avatar-wrapper">
+            <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
+          </div>
+          <div class="contact-info"><div class="contact-name">${g.name}</div></div>
+          ${count > 0 ? `<div class="unread-badge">${count}</div>` : ''}
+        `;
+        div.onclick = () => openChat(g.id, g.name, 'group', true);
+        fragment.appendChild(div);
+    }
       }
 
       const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
