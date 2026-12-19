@@ -67,10 +67,7 @@
   .search-box { display: flex; gap: 10px; margin-bottom: 25px; }
   .search-box input { flex: 1; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;}
   .search-box button { padding: 0 20px; background: #ff7a00; border: none; border-radius: 10px; color: #000; font-weight: bold; cursor: pointer; }
-       <div style="margin-bottom: 15px;">
-      <input id="chatSearchInput" type="text" placeholder="Поиск по чатам..." style="width: 100%; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
-    </div>
-  
+
   .contact-item {
     display: flex; align-items: center; padding: 14px 20px;
     background: #161a22; border: 1px solid #262b36; border-radius: 12px;
@@ -115,7 +112,7 @@
   .message { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.4; word-wrap: break-word; position: relative; }
   .message.mine { align-self: flex-end; background: #ff7a00; color: #000; cursor: pointer; }
   .message.other { align-self: flex-start; background: #262b36; color: #fff; }
-    .message.group-other {
+  .message.group-other {
     background: #262b36;
     border-left: 3px solid #ff7a00;
   }
@@ -222,11 +219,11 @@
 
   <div class="contacts-screen" id="contactsScreen">
     <div class="search-box">
-          <div style="margin-bottom: 15px;">
-      <input id="chatSearchInput" type="text" placeholder="Поиск по чатам..." style="width: 100%; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
-    </div>
       <input id="searchEmail" type="email" placeholder="Введите Email собеседника...">
       <button id="searchBtn">Найти</button>
+    </div>
+    <div style="margin-bottom: 15px;">
+      <input id="chatSearchInput" type="text" placeholder="Поиск по чатам..." style="width: 100%; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
     </div>
     <h2 style="margin-bottom: 15px; font-size: 18px; color: #8a8f98;">Недавние чаты</h2>
     <div id="contactsList"></div>
@@ -640,21 +637,18 @@
           }
       }
 
-           contactsList.innerHTML = '';
+      contactsList.innerHTML = '';
       contactsList.appendChild(fragment);
 
-      // Применяем фильтр, если введён текст
       const searchQuery = document.getElementById('chatSearchInput')?.value.trim().toLowerCase() || '';
       if (searchQuery) {
           filterChats(searchQuery);
       }
 
     } catch (err) { console.error(err); } finally { isLoadingChats = false; }
-
-    } catch (err) { console.error(err); } finally { isLoadingChats = false; }
   }
 
-    function filterChats(query) {
+  function filterChats(query) {
       const items = contactsList.querySelectorAll('.contact-item');
       items.forEach(item => {
           const nameEl = item.querySelector('.contact-name');
@@ -666,6 +660,7 @@
           }
       });
   }
+
   async function openChat(receiverId, receiverName, lastSeen = null, isGroup = false) {
   if (isGroup || lastSeen === 'group') {
     currentRoomId = receiverId;
@@ -1128,18 +1123,8 @@
   function renderMessage(msg) {
     const div = document.createElement('div');
     div.className = 'message ' + (msg.uid === currentUser.id ? 'mine' : 'other');
-            if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
-        div.classList.add('group-other');
-    }
-        // Для групп показываем имя автора (если сообщение не моё)
     if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
-        const authorEl = document.createElement('div');
-        authorEl.style.fontSize = '12px';
-        authorEl.style.fontWeight = '600';
-        authorEl.style.color = '#ff7a00';
-        authorEl.style.marginBottom = '4px';
-        authorEl.textContent = msg.author;
-        div.appendChild(authorEl);
+        div.classList.add('group-other');
     }
     div.id = `msg-${msg.id}`;
     let timeStr = '';
@@ -1151,12 +1136,12 @@
     if (msg.uid === currentUser.id) checksHtml = msg.is_read ? `<span class="checks read">✓✓</span>` : `<span class="checks">✓</span>`;
     let contentHtml = '';
     let replyHtml = '';
-        let authorHtml = '';
-    if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
-        authorHtml = `<div style="font-size:12px; font-weight:600; color:#ff7a00; margin-bottom:4px;">${msg.author}</div>`;
-    }
     if (msg.reply_to_id && msg.reply_to_text) {
       replyHtml = `<div class="quoted-msg"><span class="quoted-author">${msg.reply_to_author}</span><span>${msg.reply_to_text}</span></div>`;
+    }
+    let authorHtml = '';
+    if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
+        authorHtml = `<div style="font-size:12px; font-weight:600; color:#ff7a00; margin-bottom:4px;">${msg.author}</div>`;
     }
     let editedMark = msg.is_edited ? ' <span style="font-size:10px; opacity:0.6;">(изм.)</span>' : '';
     let editBtn = (msg.uid === currentUser.id && msg.message_type === 'text') ? `<span class="edit-icon" title="Редактировать">✏️</span>` : '';
@@ -1175,9 +1160,10 @@
     if (msg.message_type === 'image') {
       contentHtml = `${authorHtml}${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else if (msg.message_type === 'file') {
-      let fileName = msg.file_name || 'Файл';contentHtml = `${authorHtml}${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      let fileName = msg.file_name || 'Файл';
+      contentHtml = `${authorHtml}${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else {
-     contentHtml = `${authorHtml}${replyHtml}${highlightMentions(msg.text)}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      contentHtml = `${authorHtml}${replyHtml}${highlightMentions(msg.text)}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     }
     div.innerHTML = contentHtml;
 
@@ -1340,7 +1326,6 @@
       document.getElementById('backBtn').click();
   };
 
-  // Переименовать группу
   document.getElementById('renameGroupBtn').onclick = async () => {
       const newName = document.getElementById('groupRenameInput').value.trim();
       if (!newName) return alert('Введите название');
@@ -1357,7 +1342,6 @@
       document.getElementById('groupSettingsBtn').click();
   };
 
-  // Добавить участника
   document.getElementById('addMemberBtn').onclick = async () => {
       const userId = document.getElementById('groupAddMemberSelect').value;
       if (!userId) return alert('Выберите пользователя');
@@ -1372,7 +1356,6 @@
       document.getElementById('groupSettingsBtn').click();
   };
 
-  // Выйти из группы
   document.getElementById('leaveGroupBtn').onclick = async () => {
       if (!confirm('Выйти из группы?')) return;
 
@@ -1388,7 +1371,6 @@
       document.getElementById('backBtn').click();
   };
 
-  // === Упоминания ===
   async function loadMentionUsers() {
       if (!currentRoomId || currentReceiverLastSeen !== 'group') return;
       const { data: members } = await supabase.rpc('get_group_members', { gid: currentRoomId });
@@ -1440,7 +1422,8 @@
           document.getElementById('mentionDropdown').style.display = 'none';
       }
   });
-    document.getElementById('chatSearchInput').addEventListener('input', (e) => {
+
+  document.getElementById('chatSearchInput').addEventListener('input', (e) => {
       const query = e.target.value.trim().toLowerCase();
       if (!query) {
           contactsList.querySelectorAll('.contact-item').forEach(item => item.style.display = 'flex');
@@ -1448,6 +1431,7 @@
           filterChats(query);
       }
   });
+
 </script>
 
 <script>
