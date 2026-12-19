@@ -67,7 +67,10 @@
   .search-box { display: flex; gap: 10px; margin-bottom: 25px; }
   .search-box input { flex: 1; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;}
   .search-box button { padding: 0 20px; background: #ff7a00; border: none; border-radius: 10px; color: #000; font-weight: bold; cursor: pointer; }
-
+       <div style="margin-bottom: 15px;">
+      <input id="chatSearchInput" type="text" placeholder="Поиск по чатам..." style="width: 100%; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
+    </div>
+  
   .contact-item {
     display: flex; align-items: center; padding: 14px 20px;
     background: #161a22; border: 1px solid #262b36; border-radius: 12px;
@@ -219,6 +222,9 @@
 
   <div class="contacts-screen" id="contactsScreen">
     <div class="search-box">
+          <div style="margin-bottom: 15px;">
+      <input id="chatSearchInput" type="text" placeholder="Поиск по чатам..." style="width: 100%; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
+    </div>
       <input id="searchEmail" type="email" placeholder="Введите Email собеседника...">
       <button id="searchBtn">Найти</button>
     </div>
@@ -634,12 +640,32 @@
           }
       }
 
-      contactsList.innerHTML = '';
+           contactsList.innerHTML = '';
       contactsList.appendChild(fragment);
+
+      // Применяем фильтр, если введён текст
+      const searchQuery = document.getElementById('chatSearchInput')?.value.trim().toLowerCase() || '';
+      if (searchQuery) {
+          filterChats(searchQuery);
+      }
+
+    } catch (err) { console.error(err); } finally { isLoadingChats = false; }
 
     } catch (err) { console.error(err); } finally { isLoadingChats = false; }
   }
 
+    function filterChats(query) {
+      const items = contactsList.querySelectorAll('.contact-item');
+      items.forEach(item => {
+          const nameEl = item.querySelector('.contact-name');
+          const name = nameEl ? nameEl.textContent.toLowerCase() : '';
+          if (name.includes(query)) {
+              item.style.display = 'flex';
+          } else {
+              item.style.display = 'none';
+          }
+      });
+  }
   async function openChat(receiverId, receiverName, lastSeen = null, isGroup = false) {
   if (isGroup || lastSeen === 'group') {
     currentRoomId = receiverId;
@@ -1412,6 +1438,14 @@
           showMentionDropdown(query);
       } else {
           document.getElementById('mentionDropdown').style.display = 'none';
+      }
+  });
+    document.getElementById('chatSearchInput').addEventListener('input', (e) => {
+      const query = e.target.value.trim().toLowerCase();
+      if (!query) {
+          contactsList.querySelectorAll('.contact-item').forEach(item => item.style.display = 'flex');
+      } else {
+          filterChats(query);
       }
   });
 </script>
