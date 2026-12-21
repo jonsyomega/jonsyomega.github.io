@@ -420,7 +420,7 @@
         if (swRegistration) {
           const { messaging, getToken } = window.firebaseMessaging;
           const fcmToken = await getToken(messaging, {
-            vapidKey: 'ВАШ_VAPID_KEY',
+            vapidKey: 'AIzaSyAk2qhmu4GJQozcU74_FNQWhzk4T7P-gPU',
             serviceWorkerRegistration: swRegistration
           });
           if (fcmToken) {
