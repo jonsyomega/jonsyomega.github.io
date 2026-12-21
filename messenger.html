@@ -112,6 +112,10 @@
   .message { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.4; word-wrap: break-word; position: relative; }
   .message.mine { align-self: flex-end; background: #ff7a00; color: #000; cursor: pointer; }
   .message.other { align-self: flex-start; background: #262b36; color: #fff; }
+  .message.group-other {
+    background: #262b36;
+    border-left: 3px solid #ff7a00;
+  }
   .message .time { font-size: 10px; opacity: .6; display: inline-block; margin-left: 8px; float: right; margin-top: 4px; }
   .edit-icon { cursor: pointer; margin-left: 6px; font-size: 12px; opacity: 0.6; float: right; margin-top: 3px;}
   .message .checks { font-size: 12px; margin-left: 4px; color: rgba(0,0,0,0.4); font-weight: bold; }
@@ -139,8 +143,8 @@
   .reaction-badge { background: rgba(0,0,0,0.1); padding: 2px 6px; border-radius: 12px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
   .message.mine .reaction-badge { background: rgba(255,255,255,0.25); }
   .add-reaction-btn { cursor: pointer; margin-left: 6px; font-size: 13px; opacity: 0.5; float: right; margin-top: 2px; }
-  .emoji-picker { display: none; position: absolute; bottom: 100%; left: 0; background: #1f252f; border: 1px solid #444; border-radius: 20px; padding: 6px 12px; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.5); margin-bottom: 5px; flex-wrap: wrap; gap: 4px; max-width: 260px; }
-  .emoji-picker span { cursor: pointer; font-size: 20px; margin: 0 2px; display: inline-block; }
+  .emoji-picker { display: none; position: absolute; bottom: 100%; left: 0; background: #1f252f; border: 1px solid #444; border-radius: 20px; padding: 6px 12px; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.5); margin-bottom: 5px; }
+  .emoji-picker span { cursor: pointer; font-size: 20px; margin: 0 4px; display: inline-block; }
 
   .main-emoji-panel {
     display: none; position: absolute; bottom: 60px; left: 0; right: 0;
@@ -218,6 +222,9 @@
       <input id="searchEmail" type="email" placeholder="Введите Email собеседника...">
       <button id="searchBtn">Найти</button>
     </div>
+    <div style="margin-bottom: 15px;">
+      <input id="chatSearchInput" type="text" placeholder="Поиск по чатам..." style="width: 100%; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
+    </div>
     <h2 style="margin-bottom: 15px; font-size: 18px; color: #8a8f98;">Недавние чаты</h2>
     <div id="contactsList"></div>
   </div>
@@ -256,6 +263,8 @@
         </svg>
       </button>
     </div>
+
+    <div id="mentionDropdown" style="display: none; position: absolute; bottom: 70px; left: 12px; right: 12px; max-height: 200px; overflow-y: auto; background: #1f252f; border: 1px solid #262b36; border-radius: 10px; z-index: 20;"></div>
   </div>
 
   <div id="groupModal" class="modal">
@@ -291,7 +300,19 @@
     <div class="modal-content">
       <h2 id="groupSettingsTitle" style="margin-bottom: 15px; font-size: 20px;">Участники группы</h2>
 
-      <div id="groupMembersList" style="max-height: 250px; overflow-y: auto; margin-bottom: 20px;"></div>
+      <div id="groupMembersList" style="max-height: 250px; overflow-y: auto; margin-bottom: 10px;"></div>
+
+      <div id="groupRenameBlock" style="display: none; margin-bottom: 15px;">
+        <input id="groupRenameInput" type="text" placeholder="Новое название группы" style="width: 100%; padding: 10px; background: #0f1115; border: 1px solid #262b36; border-radius: 8px; color: #fff; font-size: 14px; margin-bottom: 8px;">
+        <button id="renameGroupBtn" style="width: 100%; padding: 10px; background: #22c55e; border: none; border-radius: 8px; color: #000; font-weight: 600; cursor: pointer;">Переименовать</button>
+      </div>
+
+      <div id="groupAddMemberBlock" style="display: none; margin-bottom: 15px;">
+        <select id="groupAddMemberSelect" style="width: 100%; padding: 10px; background: #0f1115; border: 1px solid #262b36; border-radius: 8px; color: #fff; font-size: 14px; margin-bottom: 8px;">
+          <option value="">Выберите пользователя...</option>
+        </select>
+        <button id="addMemberBtn" style="width: 100%; padding: 10px; background: #22c55e; border: none; border-radius: 8px; color: #000; font-weight: 600; cursor: pointer;">Добавить в группу</button>
+      </div>
 
       <div id="contactProfileBox" style="display: none; text-align: center; margin-bottom: 20px;">
         <div id="contactProfileAvatar" class="profile-avatar-big">?</div>
@@ -304,21 +325,19 @@
 
       <div class="modal-btn-group">
         <button id="deleteGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important;">Удалить группу</button>
+        <button id="leaveGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important; display: none;">Выйти из группы</button>
         <button id="closeGroupSettingsBtn" class="btn-action">Готово</button>
       </div>
     </div>
   </div>
-
 </div>
 
 <script type="module">
   import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-  const SUPABASE_URL = "https://nvjrhreblcnnxpjzylx.supabase.co";
+  const SUPABASE_URL = "https://nvjrhrebhlcnnxpjzylx.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52anJocmViaGxjbm54cGp6eWx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3OTMyNTYsImV4cCI6MjExMDM2OTI1Nn0.BzdRl7PnKIa4HAw9jzPkptiAd9uN2xA_axIwCKdzLqE";
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { realtime: { transport: WebSocket } });
-
-  const VAPID_KEY = 'BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8';
 
   let audioCtx = null;
   function initAudio() {
@@ -346,8 +365,6 @@
 
   const mainEmojis = ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🫣','🤭','🫢','🫡','🤫','🤥','😶','😐','😑','😬','🫠','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😮‍💨','😵','😵‍💫','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕'];
 
-  const reactionEmojis = ['❤️','👍','👎','😂','😮','😢','😡','🔥','🎉','👏','🙏','💯','🤔','😍','🥰','😘','😁','🤣','😭','🤯','😱','🤗','😴','🤤','😎','🤓','🥳','😇','🙃','😉','🤪','🥺','😤','😠','🤬','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','💀','☠️','👻','👽','🤖','🎃'];
-
   let currentUser = null;
   let currentUserName = '';
   let currentUserAvatar = '';
@@ -363,6 +380,7 @@
   let typingHideTimer = null;
   let heartbeatInterval = null;
   let onlineUsers = new Set();
+  let mentionUsers = [];
 
   const loginBox = document.getElementById('loginBox');
   const appContainer = document.getElementById('appContainer');
@@ -416,21 +434,6 @@
   };
 
   document.getElementById('logoutBtn').onclick = async () => {
-    if (currentUser) {
-      try {
-        const swRegistration = await navigator.serviceWorker.getRegistration('/');
-        if (swRegistration) {
-          const { messaging, getToken } = window.firebaseMessaging;
-          const fcmToken = await getToken(messaging, {
-            vapidKey: VAPID_KEY,
-            serviceWorkerRegistration: swRegistration
-          });
-          if (fcmToken) {
-            await supabase.from('push_tokens').delete().eq('token', fcmToken);
-          }
-        }
-      } catch (e) { console.error('Ошибка удаления токена:', e); }
-    }
     if (messageChannel) supabase.removeChannel(messageChannel);
     if (globalChannel) supabase.removeChannel(globalChannel);
     if (presenceChannel) supabase.removeChannel(presenceChannel);
@@ -464,14 +467,14 @@
           const swRegistration = await navigator.serviceWorker.getRegistration('/');
           if (swRegistration) {
             const fcmToken = await getToken(messaging, {
-              vapidKey: VAPID_KEY,
+              vapidKey: 'BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8',
               serviceWorkerRegistration: swRegistration
             });
             if (fcmToken) {
-              await supabase.from('push_tokens').upsert({
-                user_id: currentUser.id,
-                token: fcmToken
-              }, { onConflict: 'user_id,token' });
+             await supabase.from('push_tokens').upsert({
+  user_id: currentUser.id,
+  token: fcmToken
+}, { onConflict: 'user_id,token' });
               console.log('FCM token saved');
             }
           } else {
@@ -495,6 +498,7 @@
     }
   });
 
+  // --- ПРОФИЛЬ ---
   document.getElementById('profileBtn').onclick = () => {
       document.getElementById('profileModal').style.display = 'flex';
       document.getElementById('profileNameInput').value = currentUserName;
@@ -557,6 +561,7 @@
       }
   };
 
+   // --- СПИСОК ЧАТОВ ---
   async function loadRecentChats() {
     if (isLoadingChats) return; 
     isLoadingChats = true;
@@ -572,35 +577,37 @@
           const myGroupIds = myMemberships.map(m => m.group_id);
           const myGroups = allGroups.filter(g => myGroupIds.includes(g.id));
 
+          // Один запрос для всех групп — непрочитанные
+          const groupIds = myGroups.map(g => g.id);
           let groupUnreadCounts = {};
-          if (myGroupIds.length > 0) {
-              const { data: groupUnread } = await supabase
+          if (groupIds.length > 0) {
+              const { data: unreadData } = await supabase
                   .from('messages')
                   .select('room_id')
-                  .in('room_id', myGroupIds)
+                  .in('room_id', groupIds)
                   .neq('uid', currentUser.id)
                   .eq('is_read', false);
-              if (groupUnread) {
-                  groupUnread.forEach(msg => {
-                      groupUnreadCounts[msg.room_id] = (groupUnreadCounts[msg.room_id] || 0) + 1;
-                  });
+              if (unreadData) {
+                  unreadData.forEach(m => groupUnreadCounts[m.room_id] = (groupUnreadCounts[m.room_id] || 0) + 1);
               }
           }
 
-          myGroups.forEach(g => {
-              const unreadCount = groupUnreadCounts[g.id] || 0;
+          for (const g of myGroups) {
+              const count = groupUnreadCounts[g.id] || 0;
+
               const div = document.createElement('div');
               div.className = 'contact-item';
+              div.dataset.email = 'group';
               div.innerHTML = `
                 <div class="avatar-wrapper">
                   <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
                 </div>
                 <div class="contact-info"><div class="contact-name">${g.name}</div></div>
-                ${unreadCount > 0 ? `<div class="unread-badge">${unreadCount}</div>` : ''}
+                ${count > 0 ? `<div class="unread-badge">${count}</div>` : ''}
               `;
               div.onclick = () => openChat(g.id, g.name, 'group', true);
               fragment.appendChild(div);
-          });
+          }
       }
 
       const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
@@ -618,7 +625,7 @@
             const otherUserId = room.split('_').find(id => id !== currentUser.id);
             if (!otherUserId) continue;
             
-            let displayName = 'Собеседник', initial = '?', lastSeen = null, avatarUrl = null;
+            let displayName = 'Собеседник', initial = '?', lastSeen = null, avatarUrl = null, email = '';
             
             const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: otherUserId });
             if (profileData && profileData.length > 0) {
@@ -626,6 +633,7 @@
               initial = displayName.charAt(0).toUpperCase();
               lastSeen = profileData[0].last_seen;
               avatarUrl = profileData[0].avatar_url;
+              email = profileData[0].email || '';
             }
 
             const unreadCount = unreadCounts[room] || 0;
@@ -633,6 +641,7 @@
             
             const div = document.createElement('div');
             div.className = 'contact-item'; div.dataset.id = otherUserId;
+            div.dataset.email = email;
             
             let avatarStyle = avatarUrl ? `background-image: url(${avatarUrl}); color: transparent;` : '';
             
@@ -652,31 +661,49 @@
       contactsList.innerHTML = '';
       contactsList.appendChild(fragment);
 
+      const searchQuery = document.getElementById('chatSearchInput')?.value.trim().toLowerCase() || '';
+      if (searchQuery) {
+          filterChats(searchQuery);
+      }
+
     } catch (err) { console.error(err); } finally { isLoadingChats = false; }
   }
 
+  function filterChats(query) {
+      const items = contactsList.querySelectorAll('.contact-item');
+      items.forEach(item => {
+          const nameEl = item.querySelector('.contact-name');
+          const name = nameEl ? nameEl.textContent.toLowerCase() : '';
+          const email = (item.dataset.email || '').toLowerCase();
+          if (name.includes(query) || email.includes(query)) {
+              item.style.display = 'flex';
+          } else {
+              item.style.display = 'none';
+          }
+      });
+  }
+
   async function openChat(receiverId, receiverName, lastSeen = null, isGroup = false) {
-    if (isGroup || lastSeen === 'group') {
-        currentRoomId = receiverId;
-    } else {
-        const ids = [currentUser.id, receiverId].sort();
-        currentRoomId = `${ids[0]}_${ids[1]}`;
-    }
+  if (isGroup || lastSeen === 'group') {
+    currentRoomId = receiverId;
+  } else {
+    const ids = [currentUser.id, receiverId].sort();
+    currentRoomId = `${ids[0]}_${ids[1]}`;
+  }
 
     chatTitle.textContent = receiverName;
     currentReceiverId = receiverId;
     currentReceiverLastSeen = lastSeen;
 
-    if (!isGroup && lastSeen !== 'group') {
-        const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
-        if (profileData && profileData.length > 0) {
-            currentReceiverLastSeen = profileData[0].last_seen;
-        }
+    const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: receiverId });
+    if (profileData && profileData.length > 0) {
+        currentReceiverLastSeen = profileData[0].last_seen;
     }
     
     chatSubstatus.classList.remove('typing');
     document.getElementById('deleteGroupBtn').style.display = 'none';
     document.getElementById('groupSettingsBtn').style.display = 'block';
+
     updateOnlineUI();
     
     contactsScreen.style.display = 'none';
@@ -686,6 +713,7 @@
     
     loadMessages();
     markMessagesAsRead();
+    loadMentionUsers();
 
     await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
   }
@@ -699,6 +727,7 @@
     loadRecentChats();
   };
 
+  // --- УПРАВЛЕНИЕ ГРУППОЙ ---
   document.getElementById('groupSettingsBtn').onclick = async () => {
       const isGroup = currentReceiverLastSeen === 'group' || (currentRoomId && currentRoomId.length === 36 && !currentRoomId.includes('_'));
 
@@ -753,11 +782,40 @@
           });
 
           deleteBtn.style.display = isCreator ? 'block' : 'none';
+          const renameBlock = document.getElementById('groupRenameBlock');
+          const addBlock = document.getElementById('groupAddMemberBlock');
+          const leaveBtn = document.getElementById('leaveGroupBtn');
+
+          renameBlock.style.display = isCreator ? 'block' : 'none';
+          addBlock.style.display = isCreator ? 'block' : 'none';
+          leaveBtn.style.display = isCreator ? 'none' : 'block';
+
+          const { data: groupFull } = await supabase.from('groups').select('name').eq('id', currentRoomId).single();
+          document.getElementById('groupRenameInput').value = groupFull?.name || '';
+
+          const { data: allProfiles } = await supabase.from('profiles').select('*');
+          const memberIds = members.map(m => m.user_id);
+          const select = document.getElementById('groupAddMemberSelect');
+          select.innerHTML = '<option value="">Выберите пользователя...</option>';
+          if (allProfiles) {
+              allProfiles.forEach(p => {
+                  if (!memberIds.includes(p.id)) {
+                      const opt = document.createElement('option');
+                      opt.value = p.id;
+                      opt.textContent = p.name || p.email;
+                      select.appendChild(opt);
+                  }
+              });
+          }
       } else {
           titleEl.textContent = 'Профиль собеседника';
           membersList.style.display = 'none';
           profileBox.style.display = 'block';
           deleteBtn.style.display = 'none';
+
+          document.getElementById('groupRenameBlock').style.display = 'none';
+          document.getElementById('groupAddMemberBlock').style.display = 'none';
+          document.getElementById('leaveGroupBtn').style.display = 'none';
 
           document.getElementById('groupSettingsModal').style.display = 'flex';
 
@@ -1079,9 +1137,17 @@
     document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
   });
 
+  function highlightMentions(text) {
+      if (!text) return '';
+      return text.replace(/@([\w.-]+)/g, '<span style="color: #ff7a00; font-weight: 600;">@$1</span>');
+  }
+
   function renderMessage(msg) {
     const div = document.createElement('div');
     div.className = 'message ' + (msg.uid === currentUser.id ? 'mine' : 'other');
+    if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
+        div.classList.add('group-other');
+    }
     div.id = `msg-${msg.id}`;
     let timeStr = '';
     if (msg.created_at) {
@@ -1095,10 +1161,14 @@
     if (msg.reply_to_id && msg.reply_to_text) {
       replyHtml = `<div class="quoted-msg"><span class="quoted-author">${msg.reply_to_author}</span><span>${msg.reply_to_text}</span></div>`;
     }
+    let authorHtml = '';
+    if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
+        authorHtml = `<div style="font-size:12px; font-weight:600; color:#ff7a00; margin-bottom:4px;">${msg.author}</div>`;
+    }
     let editedMark = msg.is_edited ? ' <span style="font-size:10px; opacity:0.6;">(изм.)</span>' : '';
     let editBtn = (msg.uid === currentUser.id && msg.message_type === 'text') ? `<span class="edit-icon" title="Редактировать">✏️</span>` : '';
     let reactBtn = `<span class="add-reaction-btn" title="Добавить реакцию">😊+</span>`;
-    let pickerHtml = `<div class="emoji-picker">${reactionEmojis.map(e => `<span onclick="window.handleReaction(${msg.id}, '${e}', event)">${e}</span>`).join('')}</div>`;
+    let pickerHtml = `<div class="emoji-picker"><span onclick="window.handleReaction(${msg.id}, '❤️', event)">❤️</span><span onclick="window.handleReaction(${msg.id}, '👍', event)">👍</span><span onclick="window.handleReaction(${msg.id}, '😂', event)">😂</span><span onclick="window.handleReaction(${msg.id}, '😮', event)">😮</span></div>`;
     let reactionsHtml = '';
     if (msg.reactions && Object.keys(msg.reactions).length > 0) {
         const counts = {};
@@ -1109,13 +1179,14 @@
         }
         reactionsHtml += `</div>`;
     }
+    const textWithMentions = currentReceiverLastSeen === 'group' ? highlightMentions(msg.text) : msg.text;
     if (msg.message_type === 'image') {
-      contentHtml = `${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      contentHtml = `${authorHtml}${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else if (msg.message_type === 'file') {
       let fileName = msg.file_name || 'Файл';
-      contentHtml = `${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      contentHtml = `${authorHtml}${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else {
-      contentHtml = `${replyHtml}${msg.text}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      contentHtml = `${authorHtml}${replyHtml}${textWithMentions}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     }
     div.innerHTML = contentHtml;
 
@@ -1241,7 +1312,10 @@
           .delete()
           .eq('room_id', currentRoomId);
 
-      if (error) { alert('Ошибка очистки: ' + error.message); return; }
+      if (error) {
+          alert('Ошибка очистки: ' + error.message);
+          return;
+      }
 
       const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
       if (!savedRooms.includes(currentRoomId)) {
@@ -1262,7 +1336,10 @@
           .delete()
           .eq('room_id', currentRoomId);
 
-      if (error) { alert('Ошибка удаления: ' + error.message); return; }
+      if (error) {
+          alert('Ошибка удаления: ' + error.message);
+          return;
+      }
 
       const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
       const filtered = savedRooms.filter(r => r !== currentRoomId);
@@ -1271,6 +1348,113 @@
       document.getElementById('groupSettingsModal').style.display = 'none';
       document.getElementById('backBtn').click();
   };
+
+  document.getElementById('renameGroupBtn').onclick = async () => {
+      const newName = document.getElementById('groupRenameInput').value.trim();
+      if (!newName) return alert('Введите название');
+
+      const { error } = await supabase
+          .from('groups')
+          .update({ name: newName })
+          .eq('id', currentRoomId);
+
+      if (error) { alert('Ошибка: ' + error.message); return; }
+
+      chatTitle.textContent = newName;
+      alert('Группа переименована');
+      document.getElementById('groupSettingsBtn').click();
+  };
+
+  document.getElementById('addMemberBtn').onclick = async () => {
+      const userId = document.getElementById('groupAddMemberSelect').value;
+      if (!userId) return alert('Выберите пользователя');
+
+      const { error } = await supabase
+          .from('group_members')
+          .insert({ group_id: currentRoomId, user_id: userId });
+
+      if (error) { alert('Ошибка: ' + error.message); return; }
+
+      alert('Участник добавлен');
+      document.getElementById('groupSettingsBtn').click();
+  };
+
+  document.getElementById('leaveGroupBtn').onclick = async () => {
+      if (!confirm('Выйти из группы?')) return;
+
+      const { error } = await supabase
+          .from('group_members')
+          .delete()
+          .eq('group_id', currentRoomId)
+          .eq('user_id', currentUser.id);
+
+      if (error) { alert('Ошибка: ' + error.message); return; }
+
+      document.getElementById('groupSettingsModal').style.display = 'none';
+      document.getElementById('backBtn').click();
+  };
+
+  async function loadMentionUsers() {
+      if (!currentRoomId || currentReceiverLastSeen !== 'group') return;
+      const { data: members } = await supabase.rpc('get_group_members', { gid: currentRoomId });
+      if (!members) return;
+      const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, name, email, username')
+          .in('id', members.map(m => m.user_id));
+      mentionUsers = profiles || [];
+  }
+
+  function showMentionDropdown(query) {
+      const dropdown = document.getElementById('mentionDropdown');
+      const filtered = mentionUsers.filter(u => {
+          const uname = (u.username || u.name || u.email || '').toLowerCase();
+          return uname.includes(query.toLowerCase());
+      });
+      if (filtered.length === 0) {
+          dropdown.style.display = 'none';
+          return;
+      }
+      dropdown.innerHTML = '';
+      filtered.forEach((u) => {
+          const div = document.createElement('div');
+          div.style.padding = '8px 12px';
+          div.style.cursor = 'pointer';
+          div.style.borderBottom = '1px solid #262b36';
+          div.textContent = '@' + (u.username || u.name || u.email);
+          div.onclick = () => {
+              const input = document.getElementById('messageInput');
+              const value = input.value;
+              const atIndex = value.lastIndexOf('@');
+              input.value = value.slice(0, atIndex) + '@' + (u.username || u.name || u.email) + ' ';
+              dropdown.style.display = 'none';
+              input.focus();
+          };
+          dropdown.appendChild(div);
+      });
+      dropdown.style.display = 'block';
+  }
+
+  messageInput.addEventListener('input', () => {
+      const value = messageInput.value;
+      const atIndex = value.lastIndexOf('@');
+      if (atIndex !== -1 && !value.slice(atIndex).includes(' ')) {
+          const query = value.slice(atIndex + 1);
+          showMentionDropdown(query);
+      } else {
+          document.getElementById('mentionDropdown').style.display = 'none';
+      }
+  });
+
+  document.getElementById('chatSearchInput').addEventListener('input', (e) => {
+      const query = e.target.value.trim().toLowerCase();
+      if (!query) {
+          contactsList.querySelectorAll('.contact-item').forEach(item => item.style.display = 'flex');
+      } else {
+          filterChats(query);
+      }
+  });
+
 </script>
 
 <script>
