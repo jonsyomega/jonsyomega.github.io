@@ -13,7 +13,7 @@
   import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 
   const firebaseConfig = {
-    apiKey: "BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8",
+    apiKey: "AIzaSyAk2qhmu4GJQozcU74_FNQWhzk4T7P-gPU",
     authDomain: "my-messenger-95eda.firebaseapp.com",
     projectId: "my-messenger-95eda",
     storageBucket: "my-messenger-95eda.firebasestorage.app",
@@ -318,6 +318,8 @@
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52anJocmViaGxjbm54cGp6eWx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3OTMyNTYsImV4cCI6MjExMDM2OTI1Nn0.BzdRl7PnKIa4HAw9jzPkptiAd9uN2xA_axIwCKdzLqE";
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { realtime: { transport: WebSocket } });
 
+  const VAPID_KEY = 'BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8';
+
   let audioCtx = null;
   function initAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -420,7 +422,7 @@
         if (swRegistration) {
           const { messaging, getToken } = window.firebaseMessaging;
           const fcmToken = await getToken(messaging, {
-            vapidKey: 'AIzaSyAk2qhmu4GJQozcU74_FNQWhzk4T7P-gPU',
+            vapidKey: VAPID_KEY,
             serviceWorkerRegistration: swRegistration
           });
           if (fcmToken) {
@@ -462,7 +464,7 @@
           const swRegistration = await navigator.serviceWorker.getRegistration('/');
           if (swRegistration) {
             const fcmToken = await getToken(messaging, {
-              vapidKey: 'BPnA8s44lJWJsYJdM303Uqpyx0jNgkKD0X_ywGKnnXFU1DB9spqNCP2iQRQNi_a4Q8C1UkGl_NzBgBvZb6-kTy8',
+              vapidKey: VAPID_KEY,
               serviceWorkerRegistration: swRegistration
             });
             if (fcmToken) {
@@ -570,7 +572,6 @@
           const myGroupIds = myMemberships.map(m => m.group_id);
           const myGroups = allGroups.filter(g => myGroupIds.includes(g.id));
 
-          // Непрочитанные для групп
           let groupUnreadCounts = {};
           if (myGroupIds.length > 0) {
               const { data: groupUnread } = await supabase
