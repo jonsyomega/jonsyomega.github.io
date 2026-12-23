@@ -112,6 +112,10 @@
   .message { max-width: 75%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.4; word-wrap: break-word; position: relative; }
   .message.mine { align-self: flex-end; background: #ff7a00; color: #000; cursor: pointer; }
   .message.other { align-self: flex-start; background: #262b36; color: #fff; }
+  .message.group-other {
+    background: #262b36;
+    border-left: 3px solid #ff7a00;
+  }
   .message .time { font-size: 10px; opacity: .6; display: inline-block; margin-left: 8px; float: right; margin-top: 4px; }
   .edit-icon { cursor: pointer; margin-left: 6px; font-size: 12px; opacity: 0.6; float: right; margin-top: 3px;}
   .message .checks { font-size: 12px; margin-left: 4px; color: rgba(0,0,0,0.4); font-weight: bold; }
@@ -218,6 +222,9 @@
       <input id="searchEmail" type="email" placeholder="Введите Email собеседника...">
       <button id="searchBtn">Найти</button>
     </div>
+    <div style="margin-bottom: 15px;">
+      <input id="chatSearchInput" type="text" placeholder="Поиск по чатам..." style="width: 100%; padding: 12px; background: #161a22; border: 1px solid #262b36; border-radius: 10px; color: #fff; font-size: 16px;">
+    </div>
     <h2 style="margin-bottom: 15px; font-size: 18px; color: #8a8f98;">Недавние чаты</h2>
     <div id="contactsList"></div>
   </div>
@@ -256,6 +263,8 @@
         </svg>
       </button>
     </div>
+
+    <div id="mentionDropdown" style="display: none; position: absolute; bottom: 70px; left: 12px; right: 12px; max-height: 200px; overflow-y: auto; background: #1f252f; border: 1px solid #262b36; border-radius: 10px; z-index: 20;"></div>
   </div>
 
   <div id="groupModal" class="modal">
@@ -287,12 +296,10 @@
     </div>
   </div>
 
-    <div id="groupSettingsModal" class="modal">
+  <div id="groupSettingsModal" class="modal">
     <div class="modal-content">
       <h2 id="groupSettingsTitle" style="margin-bottom: 15px; font-size: 20px;">Участники группы</h2>
 
-      <!-- Для группы -->
-            <!-- Для группы -->
       <div id="groupMembersList" style="max-height: 250px; overflow-y: auto; margin-bottom: 10px;"></div>
 
       <div id="groupRenameBlock" style="display: none; margin-bottom: 15px;">
@@ -307,7 +314,6 @@
         <button id="addMemberBtn" style="width: 100%; padding: 10px; background: #22c55e; border: none; border-radius: 8px; color: #000; font-weight: 600; cursor: pointer;">Добавить в группу</button>
       </div>
 
-      <<!-- Для личного чата -->
       <div id="contactProfileBox" style="display: none; text-align: center; margin-bottom: 20px;">
         <div id="contactProfileAvatar" class="profile-avatar-big">?</div>
         <div id="contactProfileName" style="font-size: 18px; font-weight: 600; margin-bottom: 6px;"></div>
@@ -317,13 +323,14 @@
         <button id="deleteChatBtn" style="margin-top: 10px; padding: 10px 16px; background: transparent; border: 1px solid #ff3b30; color: #ff3b30; border-radius: 8px; cursor: pointer; font-size: 14px;">Удалить чат</button>
       </div>
 
-            <div class="modal-btn-group">
+      <div class="modal-btn-group">
         <button id="deleteGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important;">Удалить группу</button>
         <button id="leaveGroupBtn" class="btn-cancel" style="color: #ff3b30; border-color: #ff3b30 !important; display: none;">Выйти из группы</button>
         <button id="closeGroupSettingsBtn" class="btn-action">Готово</button>
       </div>
     </div>
   </div>
+</div>
 
 <script type="module">
   import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -373,6 +380,7 @@
   let typingHideTimer = null;
   let heartbeatInterval = null;
   let onlineUsers = new Set();
+  let mentionUsers = [];
 
   const loginBox = document.getElementById('loginBox');
   const appContainer = document.getElementById('appContainer');
@@ -452,7 +460,6 @@
       
       await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
 
-           // --- FCM token ---
       try {
         const permission = await Notification.requestPermission();
         if (permission === 'granted') {
@@ -477,7 +484,6 @@
       } catch (e) {
         console.error('FCM token error:', e);
       }
-      // --- /FCM token ---
 
       if (heartbeatInterval) clearInterval(heartbeatInterval);
       heartbeatInterval = setInterval(async () => {
@@ -571,18 +577,37 @@
           const myGroupIds = myMemberships.map(m => m.group_id);
           const myGroups = allGroups.filter(g => myGroupIds.includes(g.id));
 
-          myGroups.forEach(g => {
+          // Один запрос для всех групп — непрочитанные
+          const groupIds = myGroups.map(g => g.id);
+          let groupUnreadCounts = {};
+          if (groupIds.length > 0) {
+              const { data: unreadData } = await supabase
+                  .from('messages')
+                  .select('room_id')
+                  .in('room_id', groupIds)
+                  .neq('uid', currentUser.id)
+                  .eq('is_read', false);
+              if (unreadData) {
+                  unreadData.forEach(m => groupUnreadCounts[m.room_id] = (groupUnreadCounts[m.room_id] || 0) + 1);
+              }
+          }
+
+          for (const g of myGroups) {
+              const count = groupUnreadCounts[g.id] || 0;
+
               const div = document.createElement('div');
               div.className = 'contact-item';
+              div.dataset.email = 'group';
               div.innerHTML = `
                 <div class="avatar-wrapper">
                   <div class="contact-avatar" style="background: #3b82f6; color: #fff;">👥</div>
                 </div>
                 <div class="contact-info"><div class="contact-name">${g.name}</div></div>
+                ${count > 0 ? `<div class="unread-badge">${count}</div>` : ''}
               `;
               div.onclick = () => openChat(g.id, g.name, 'group', true);
               fragment.appendChild(div);
-          });
+          }
       }
 
       const { data: messages, error } = await supabase.from('messages').select('room_id, uid, is_read').like('room_id', `%${currentUser.id}%`);
@@ -594,13 +619,13 @@
           });
 
           const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
-const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms])];
+          const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms])];
           
           for (const room of uniqueRooms) {
             const otherUserId = room.split('_').find(id => id !== currentUser.id);
             if (!otherUserId) continue;
             
-            let displayName = 'Собеседник', initial = '?', lastSeen = null, avatarUrl = null;
+            let displayName = 'Собеседник', initial = '?', lastSeen = null, avatarUrl = null, email = '';
             
             const { data: profileData } = await supabase.rpc('get_contact_profile', { other_user_id: otherUserId });
             if (profileData && profileData.length > 0) {
@@ -608,6 +633,7 @@ const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms]
               initial = displayName.charAt(0).toUpperCase();
               lastSeen = profileData[0].last_seen;
               avatarUrl = profileData[0].avatar_url;
+              email = profileData[0].email || '';
             }
 
             const unreadCount = unreadCounts[room] || 0;
@@ -615,6 +641,7 @@ const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms]
             
             const div = document.createElement('div');
             div.className = 'contact-item'; div.dataset.id = otherUserId;
+            div.dataset.email = email;
             
             let avatarStyle = avatarUrl ? `background-image: url(${avatarUrl}); color: transparent;` : '';
             
@@ -634,7 +661,26 @@ const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms]
       contactsList.innerHTML = '';
       contactsList.appendChild(fragment);
 
+      const searchQuery = document.getElementById('chatSearchInput')?.value.trim().toLowerCase() || '';
+      if (searchQuery) {
+          filterChats(searchQuery);
+      }
+
     } catch (err) { console.error(err); } finally { isLoadingChats = false; }
+  }
+
+  function filterChats(query) {
+      const items = contactsList.querySelectorAll('.contact-item');
+      items.forEach(item => {
+          const nameEl = item.querySelector('.contact-name');
+          const name = nameEl ? nameEl.textContent.toLowerCase() : '';
+          const email = (item.dataset.email || '').toLowerCase();
+          if (name.includes(query) || email.includes(query)) {
+              item.style.display = 'flex';
+          } else {
+              item.style.display = 'none';
+          }
+      });
   }
 
   async function openChat(receiverId, receiverName, lastSeen = null, isGroup = false) {
@@ -655,12 +701,10 @@ const uniqueRooms = [...new Set([...messages.map(m => m.room_id), ...savedRooms]
     }
     
     chatSubstatus.classList.remove('typing');
-document.getElementById('deleteGroupBtn').style.display = 'none';
+    document.getElementById('deleteGroupBtn').style.display = 'none';
+    document.getElementById('groupSettingsBtn').style.display = 'block';
 
-// Показывать шестерёнку всегда
-document.getElementById('groupSettingsBtn').style.display = 'block';
-
-updateOnlineUI();
+    updateOnlineUI();
     
     contactsScreen.style.display = 'none';
     appHeader.style.display = 'none'; 
@@ -669,6 +713,7 @@ updateOnlineUI();
     
     loadMessages();
     markMessagesAsRead();
+    loadMentionUsers();
 
     await supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
   }
@@ -683,7 +728,7 @@ updateOnlineUI();
   };
 
   // --- УПРАВЛЕНИЕ ГРУППОЙ ---
-      document.getElementById('groupSettingsBtn').onclick = async () => {
+  document.getElementById('groupSettingsBtn').onclick = async () => {
       const isGroup = currentReceiverLastSeen === 'group' || (currentRoomId && currentRoomId.length === 36 && !currentRoomId.includes('_'));
 
       const titleEl = document.getElementById('groupSettingsTitle');
@@ -763,11 +808,14 @@ updateOnlineUI();
               });
           }
       } else {
-          // Личный чат — профиль собеседника
           titleEl.textContent = 'Профиль собеседника';
           membersList.style.display = 'none';
           profileBox.style.display = 'block';
           deleteBtn.style.display = 'none';
+
+          document.getElementById('groupRenameBlock').style.display = 'none';
+          document.getElementById('groupAddMemberBlock').style.display = 'none';
+          document.getElementById('leaveGroupBtn').style.display = 'none';
 
           document.getElementById('groupSettingsModal').style.display = 'flex';
 
@@ -1089,9 +1137,17 @@ updateOnlineUI();
     document.querySelectorAll('.emoji-picker').forEach(el => el.style.display = 'none');
   });
 
+  function highlightMentions(text) {
+      if (!text) return '';
+      return text.replace(/@([\w.-]+)/g, '<span style="color: #ff7a00; font-weight: 600;">@$1</span>');
+  }
+
   function renderMessage(msg) {
     const div = document.createElement('div');
     div.className = 'message ' + (msg.uid === currentUser.id ? 'mine' : 'other');
+    if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
+        div.classList.add('group-other');
+    }
     div.id = `msg-${msg.id}`;
     let timeStr = '';
     if (msg.created_at) {
@@ -1104,6 +1160,10 @@ updateOnlineUI();
     let replyHtml = '';
     if (msg.reply_to_id && msg.reply_to_text) {
       replyHtml = `<div class="quoted-msg"><span class="quoted-author">${msg.reply_to_author}</span><span>${msg.reply_to_text}</span></div>`;
+    }
+    let authorHtml = '';
+    if (currentReceiverLastSeen === 'group' && msg.uid !== currentUser.id) {
+        authorHtml = `<div style="font-size:12px; font-weight:600; color:#ff7a00; margin-bottom:4px;">${msg.author}</div>`;
     }
     let editedMark = msg.is_edited ? ' <span style="font-size:10px; opacity:0.6;">(изм.)</span>' : '';
     let editBtn = (msg.uid === currentUser.id && msg.message_type === 'text') ? `<span class="edit-icon" title="Редактировать">✏️</span>` : '';
@@ -1119,13 +1179,14 @@ updateOnlineUI();
         }
         reactionsHtml += `</div>`;
     }
+    const textWithMentions = currentReceiverLastSeen === 'group' ? highlightMentions(msg.text) : msg.text;
     if (msg.message_type === 'image') {
-      contentHtml = `${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      contentHtml = `${authorHtml}${replyHtml}<img src="${msg.text}" alt="Картинка" onload="this.onload=null; messagesEl.scrollTop = messagesEl.scrollHeight;"><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else if (msg.message_type === 'file') {
       let fileName = msg.file_name || 'Файл';
-      contentHtml = `${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      contentHtml = `${authorHtml}${replyHtml}<a href="${msg.text}" target="_blank" class="file-link">📎 ${fileName}</a><span class="time">${timeStr}${checksHtml}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     } else {
-      contentHtml = `${replyHtml}${msg.text}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
+      contentHtml = `${authorHtml}${replyHtml}${textWithMentions}${editedMark}<span class="time">${timeStr}${checksHtml}${editBtn}${reactBtn}</span>${reactionsHtml}${pickerHtml}`;
     }
     div.innerHTML = contentHtml;
 
@@ -1241,7 +1302,7 @@ updateOnlineUI();
       supabase.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', currentUser.id);
     }
   });
-      // Очистить историю (чат остаётся в списке)
+
   document.getElementById('clearChatBtn').onclick = async () => {
       if (!currentRoomId || !currentUser) return;
       if (!confirm('Очистить историю чата? Сообщения будут удалены для обоих участников.')) return;
@@ -1256,7 +1317,6 @@ updateOnlineUI();
           return;
       }
 
-      // Сохраняем room_id в localStorage, чтобы чат остался в списке
       const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
       if (!savedRooms.includes(currentRoomId)) {
           savedRooms.push(currentRoomId);
@@ -1267,7 +1327,6 @@ updateOnlineUI();
       messagesEl.innerHTML = '';
   };
 
-  // Удалить чат (убирает из списка)
   document.getElementById('deleteChatBtn').onclick = async () => {
       if (!currentRoomId || !currentUser) return;
       if (!confirm('Удалить чат? Сообщения будут удалены, чат исчезнет из списка.')) return;
@@ -1282,7 +1341,6 @@ updateOnlineUI();
           return;
       }
 
-      // Убираем room_id из localStorage
       const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
       const filtered = savedRooms.filter(r => r !== currentRoomId);
       localStorage.setItem('savedRooms', JSON.stringify(filtered));
@@ -1290,13 +1348,7 @@ updateOnlineUI();
       document.getElementById('groupSettingsModal').style.display = 'none';
       document.getElementById('backBtn').click();
   };
-</script>
 
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
-  }
-    // Переименовать группу
   document.getElementById('renameGroupBtn').onclick = async () => {
       const newName = document.getElementById('groupRenameInput').value.trim();
       if (!newName) return alert('Введите название');
@@ -1313,7 +1365,6 @@ updateOnlineUI();
       document.getElementById('groupSettingsBtn').click();
   };
 
-  // Добавить участника
   document.getElementById('addMemberBtn').onclick = async () => {
       const userId = document.getElementById('groupAddMemberSelect').value;
       if (!userId) return alert('Выберите пользователя');
@@ -1328,7 +1379,6 @@ updateOnlineUI();
       document.getElementById('groupSettingsBtn').click();
   };
 
-  // Выйти из группы
   document.getElementById('leaveGroupBtn').onclick = async () => {
       if (!confirm('Выйти из группы?')) return;
 
@@ -1343,6 +1393,74 @@ updateOnlineUI();
       document.getElementById('groupSettingsModal').style.display = 'none';
       document.getElementById('backBtn').click();
   };
+
+  async function loadMentionUsers() {
+      if (!currentRoomId || currentReceiverLastSeen !== 'group') return;
+      const { data: members } = await supabase.rpc('get_group_members', { gid: currentRoomId });
+      if (!members) return;
+      const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, name, email, username')
+          .in('id', members.map(m => m.user_id));
+      mentionUsers = profiles || [];
+  }
+
+  function showMentionDropdown(query) {
+      const dropdown = document.getElementById('mentionDropdown');
+      const filtered = mentionUsers.filter(u => {
+          const uname = (u.username || u.name || u.email || '').toLowerCase();
+          return uname.includes(query.toLowerCase());
+      });
+      if (filtered.length === 0) {
+          dropdown.style.display = 'none';
+          return;
+      }
+      dropdown.innerHTML = '';
+      filtered.forEach((u) => {
+          const div = document.createElement('div');
+          div.style.padding = '8px 12px';
+          div.style.cursor = 'pointer';
+          div.style.borderBottom = '1px solid #262b36';
+          div.textContent = '@' + (u.username || u.name || u.email);
+          div.onclick = () => {
+              const input = document.getElementById('messageInput');
+              const value = input.value;
+              const atIndex = value.lastIndexOf('@');
+              input.value = value.slice(0, atIndex) + '@' + (u.username || u.name || u.email) + ' ';
+              dropdown.style.display = 'none';
+              input.focus();
+          };
+          dropdown.appendChild(div);
+      });
+      dropdown.style.display = 'block';
+  }
+
+  messageInput.addEventListener('input', () => {
+      const value = messageInput.value;
+      const atIndex = value.lastIndexOf('@');
+      if (atIndex !== -1 && !value.slice(atIndex).includes(' ')) {
+          const query = value.slice(atIndex + 1);
+          showMentionDropdown(query);
+      } else {
+          document.getElementById('mentionDropdown').style.display = 'none';
+      }
+  });
+
+  document.getElementById('chatSearchInput').addEventListener('input', (e) => {
+      const query = e.target.value.trim().toLowerCase();
+      if (!query) {
+          contactsList.querySelectorAll('.contact-item').forEach(item => item.style.display = 'flex');
+      } else {
+          filterChats(query);
+      }
+  });
+
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js').catch(err => console.log(err));
+  }
 </script>
 </body>
 </html>
